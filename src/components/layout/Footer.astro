@@ -29,7 +29,7 @@ const whatsappUrl = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g
         {whatsappUrl && (
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-5A8.5 8.5 0 1 1 8 19.4L3 21Z" /></svg>
-            <a href={whatsappUrl} target="_blank" rel="noopener">WhatsApp {site.whatsappLabel}</a>
+            <a href={whatsappUrl} target="_blank" rel="noopener" data-abrir-chat>Escribinos por chat</a>
           </li>
         )}
         {site.instagram && (

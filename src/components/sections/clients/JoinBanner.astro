@@ -13,7 +13,7 @@ const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.')
     </p>
     <div class="join__actions" data-reveal="up" data-reveal-delay="0.2">
       {whatsapp && (
-        <a class="btn" href={whatsapp} target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+        <a class="btn" href={whatsapp} target="_blank" rel="noopener" data-abrir-chat>Escribinos por chat</a>
       )}
       <a class="btn join__call" href={`tel:${site.phoneLink}`}>Llamar {site.phone}</a>
     </div>

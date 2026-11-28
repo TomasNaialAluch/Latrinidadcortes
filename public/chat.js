@@ -72,6 +72,17 @@
     .ltc-lista button{border:0;border-top:1px solid #d8d5cd;background:transparent;color:#2f6475;padding:12px 14px;text-align:center;font:700 15px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
     .ltc-lista button:hover{background:#eef4f6}
     .ltc-lista button:disabled{opacity:.55;cursor:not-allowed}
+    .ltc-m.ltc-precios{align-self:stretch;max-width:100%;padding:10px;white-space:normal;flex:none}
+    .ltc-precios h4{margin:0 0 8px;font-size:14px;font-weight:800}
+    .ltc-precios input{box-sizing:border-box;width:100%;border:1px solid #d8d5cd;border-radius:18px;padding:8px 13px;font:16px Archivo,system-ui,sans-serif;color:#202325;background:#fff}
+    .ltc-filtros{display:flex;gap:6px;overflow-x:auto;padding:8px 0}
+    .ltc-filtros button{flex:none;border:1px solid #d8d5cd;border-radius:999px;background:#fff;color:#202325;padding:5px 11px;font:600 12px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
+    .ltc-filtros button[aria-pressed="true"]{background:#202325;border-color:#202325;color:#fbfaf7}
+    .ltc-filas{max-height:300px;overflow-y:auto}
+    .ltc-grupo{position:sticky;top:0;background:#e8e5de;padding:5px 8px;font-size:11px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+    .ltc-fila{display:flex;justify-content:space-between;gap:12px;padding:7px 8px;border-bottom:1px solid #eeece6}
+    .ltc-fila b{white-space:nowrap}
+    .ltc-vacio{padding:10px 8px;color:#4a5a60}
     .ltc-atajos{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;flex:none}
     .ltc-atajos button{flex:none;border:0;border-radius:999px;background:#fff;color:#202325;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:7px 13px;font:600 13px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
     .ltc-atajos button:hover{background:#d3e2e7}
@@ -201,6 +212,57 @@
     campo.maxLength = pideTelefono ? 25 : pideDatos ? 60 : 500;
   };
 
+  /** Lista de precios por grupo, con buscador y filtro. */
+  const mostrarPrecios = ({ items, actualizado }) => {
+    const limpiar = (t) => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    const [, mes, dia] = String(actualizado || '').split('-');
+    const m = el('div', 'ltc-m ltc-precios');
+    const titulo = el('h4', '', dia ? `Precios por kg · actualizados el ${Number(dia)}/${Number(mes)}` : 'Precios por kg');
+    const buscador = el('input');
+    buscador.type = 'search';
+    buscador.placeholder = 'Buscar un corte';
+    buscador.setAttribute('aria-label', 'Buscar un corte');
+    const filtros = el('div', 'ltc-filtros');
+    const filas = el('div', 'ltc-filas');
+    const grupos = [...new Set(items.map((p) => p.grupo))];
+    let elegido = 'Todos';
+
+    const dibujar = () => {
+      const buscado = limpiar(buscador.value);
+      filas.replaceChildren();
+      grupos.filter((g) => elegido === 'Todos' || g === elegido).forEach((g) => {
+        const delGrupo = items.filter((p) => p.grupo === g && limpiar(p.corte).includes(buscado));
+        if (!delGrupo.length) return;
+        filas.appendChild(el('div', 'ltc-grupo', g));
+        delGrupo.forEach((p) => {
+          const fila = el('div', 'ltc-fila');
+          fila.append(el('span', '', p.corte), el('b', '', `$${Number(p.precio).toLocaleString('es-AR', { maximumFractionDigits: 0 })}`));
+          filas.appendChild(fila);
+        });
+      });
+      if (!filas.childElementCount) filas.appendChild(el('div', 'ltc-vacio', 'No encontré ese corte. Preguntame abajo.'));
+    };
+
+    ['Todos', ...grupos].forEach((g) => {
+      const b = el('button', '', g);
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(g === elegido));
+      b.addEventListener('click', () => {
+        elegido = g;
+        [...filtros.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+        dibujar();
+        filas.scrollTop = 0;
+      });
+      filtros.appendChild(b);
+    });
+    buscador.addEventListener('input', dibujar);
+    dibujar();
+    m.append(titulo, buscador, filtros, filas);
+    msgs.appendChild(m);
+    // Se muestra desde el principio de la lista, no desde el final.
+    msgs.scrollTop += m.getBoundingClientRect().top - msgs.getBoundingClientRect().top - 8;
+  };
+
   const mandar = async (texto, mostrar = true, callado = false) => {
     const limpio = String(texto || '').trim();
     if (!limpio || ocupado) return;
@@ -229,7 +291,10 @@
       const respuestas = Array.isArray(datos.respuestas) && datos.respuestas.length
         ? datos.respuestas
         : ['No pude responder ahora. Probá de nuevo en un momento.'];
-      if (!callado) respuestas.forEach((t) => burbuja(String(t)));
+      if (!callado) {
+        if (Array.isArray(datos.lista?.items) && datos.lista.items.length) mostrarPrecios(datos.lista);
+        else respuestas.forEach((t) => burbuja(String(t)));
+      }
     } catch {
       espera.remove();
       burbuja('No me pude conectar. Revisá tu internet y probá de nuevo.');
@@ -287,6 +352,16 @@
     mandarOpcion(numero);
   };
 
+  /** "Consultar precio" de un producto: abre el chat ya preguntando por ese corte. */
+  const consultarPrecio = async (producto) => {
+    if (ocupado) return;
+    burbuja(`Precio de ${producto}`, 'ltc-yo');
+    pendiente = null;
+    prepararCampo();
+    await mandar('menú', false, true);
+    await mandar(`precio de ${producto}`, false);
+  };
+
   const escribir = () => (pendiente ? pedirDatos(campo.value) : mandar(campo.value));
 
   /** Mensaje con la lista de opciones para tocar. */
@@ -327,6 +402,14 @@
   };
 
   boton.addEventListener('click', abrir);
+  // Los enlaces de la página marcados con data-abrir-chat abren el chat en vez de cambiar de página.
+  document.addEventListener('click', (e) => {
+    const enlace = e.target.closest?.('[data-abrir-chat]');
+    if (!enlace || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    abrir();
+    if (enlace.dataset.producto) consultarPrecio(enlace.dataset.producto);
+  });
   cerrar.addEventListener('click', cerrarPanel);
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
   form.addEventListener('submit', (e) => { e.preventDefault(); escribir(); });

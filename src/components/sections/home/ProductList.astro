@@ -21,7 +21,7 @@ const titles: Record<string, string> = { Cortes: 'Cortes', Chacinados: 'Embutido
         <ul>
           {products.filter((p) => p.category === category).map((p) => (
             <li>
-              <a href={whatsappLink(`Hola, quiero consultar el precio de ${p.name}.`)} target="_blank" rel="noopener" aria-label={`Consultar precio de ${p.name}, ${formatKg(p.weightKg)} kilos aproximados por ${p.saleUnit}`}>
+              <a href={whatsappLink(`Hola, quiero consultar el precio de ${p.name}.`)} target="_blank" rel="noopener" data-abrir-chat data-producto={p.name} aria-label={`Consultar precio de ${p.name}, ${formatKg(p.weightKg)} kilos aproximados por ${p.saleUnit}`}>
                 <span class="board__photo">
                   <Image src={resolveImage(p.image)} alt="" width={240} loading="lazy" />
                 </span>
