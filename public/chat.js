@@ -306,6 +306,26 @@
 
   const indicador = (texto) => (pideLista(texto) ? esqueletoPrecios() : burbuja('escribiendo…', 'ltc-esperando'));
 
+  /** Botones para contestar "¿está completo el pedido?" sin escribir. */
+  const botonesCompleto = () => {
+    const ultima = msgs.lastElementChild;
+    if (!ultima) return;
+    const lista = el('div', 'ltc-lista');
+    [['1', 'Sí, está completo'], ['2', 'Quiero agregar algo']].forEach(([numero, rotulo]) => {
+      const b = el('button', '', rotulo);
+      b.type = 'button';
+      b.addEventListener('click', () => {
+        if (ocupado) return;
+        lista.remove();
+        burbuja(rotulo, 'ltc-yo');
+        mandar(numero, false);
+      });
+      lista.appendChild(b);
+    });
+    ultima.appendChild(lista);
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+
   const mandar = async (texto, mostrar = true, callado = false, esperaPrevia = null) => {
     const limpio = String(texto || '').trim();
     if (!limpio || ocupado) return;
@@ -337,6 +357,7 @@
       if (!callado) {
         if (Array.isArray(datos.lista?.items) && datos.lista.items.length) mostrarPrecios(datos.lista);
         else respuestas.forEach((t) => burbuja(String(t)));
+        if (datos.estado === 'completar') botonesCompleto();
       }
     } catch {
       espera.remove();
