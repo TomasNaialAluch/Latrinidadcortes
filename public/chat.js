@@ -162,8 +162,7 @@
   let ocupado = false;
   let saludado = false;
   let nombrePendiente = ''; // nombre ya escrito mientras falta el teléfono
-  let pendiente = null; // lo que el cliente quiso hacer antes de dar sus datos
-  let esperandoPedido = false; // eligió "Hacer un pedido" y todavía no lo escribió
+  let pendiente = null; // mensaje que espera los datos del cliente para volver a mandarse
 
   const burbuja = (texto, clase) => {
     const m = el('div', `ltc-m ${clase || ''}`.trim());
@@ -194,9 +193,9 @@
 
   /** Ajusta la caja de escribir según lo que se está preguntando. */
   const prepararCampo = () => {
-    const pideDatos = !contacto && !!pendiente && !esperandoPedido;
+    const pideDatos = !!pendiente;
     const pideTelefono = pideDatos && !!nombrePendiente;
-    campo.placeholder = pideTelefono ? 'Tu teléfono' : pideDatos ? 'Tu nombre' : esperandoPedido ? 'Tu pedido' : 'Escribí un mensaje';
+    campo.placeholder = pideTelefono ? 'Tu teléfono' : pideDatos ? 'Tu nombre' : 'Escribí un mensaje';
     campo.inputMode = pideTelefono ? 'tel' : 'text';
     campo.autocomplete = pideTelefono ? 'tel' : pideDatos ? 'name' : 'off';
     campo.maxLength = pideTelefono ? 25 : pideDatos ? 60 : 500;
@@ -204,7 +203,7 @@
 
   const mandar = async (texto, mostrar = true, callado = false) => {
     const limpio = String(texto || '').trim();
-    if (!limpio || ocupado || !contacto) return;
+    if (!limpio || ocupado) return;
     if (mostrar) burbuja(limpio, 'ltc-yo');
     const espera = burbuja('escribiendo…', 'ltc-esperando');
     bloquear(true);
@@ -214,11 +213,19 @@
       const r = await fetch(ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sesion, texto: limpio, nombre: contacto.nombre, telefono: contacto.telefono }),
+        body: JSON.stringify({ sesion, texto: limpio, ...contacto }),
         signal: control.signal,
       });
       const datos = await r.json().catch(() => ({}));
       espera.remove();
+      if (datos.necesitaDatos) {
+        pendiente = limpio;
+        burbuja(nombrePendiente
+          ? '¿A qué teléfono (WhatsApp) te contactamos?'
+          : 'Perfecto. Para anotarlo, decime tu nombre o el de tu negocio.');
+        prepararCampo();
+        return;
+      }
       const respuestas = Array.isArray(datos.respuestas) && datos.respuestas.length
         ? datos.respuestas
         : ['No pude responder ahora. Probá de nuevo en un momento.'];
@@ -240,29 +247,13 @@
     await mandar(numero, false);
   };
 
-  /** El pedido ya está escrito: entra al paso de pedido sin repetir la pregunta y lo manda. */
-  const mandarPedido = async (texto) => {
-    await mandar('menú', false, true);
-    await mandar('1', false, true);
-    await mandar(texto, false);
-  };
-
-  /** Antes del primer mensaje al bot, el nombre y el teléfono se preguntan en la conversación. */
+  /** Los datos se piden recién cuando hacen falta, dentro de la conversación. */
   const pedirDatos = (texto) => {
     const limpio = String(texto || '').trim();
     if (!limpio) return;
     burbuja(limpio, 'ltc-yo');
     campo.value = '';
-    if (!pendiente) {
-      pendiente = { texto: limpio };
-      burbuja('Dale. Decime tu nombre o el de tu negocio.');
-    } else if (esperandoPedido) {
-      esperandoPedido = false;
-      pendiente.pedido = limpio;
-      burbuja(nombrePendiente
-        ? '¿A qué teléfono (WhatsApp) te contactamos?'
-        : 'Perfecto. Ahora decime tu nombre o el de tu negocio.');
-    } else if (!nombrePendiente) {
+    if (!nombrePendiente) {
       if (limpio.length < 2) {
         burbuja('Escribime tu nombre o el de tu negocio.');
       } else {
@@ -279,9 +270,7 @@
         const quiso = pendiente;
         pendiente = null;
         prepararCampo();
-        if (quiso.pedido) mandarPedido(quiso.pedido);
-        else if (quiso.opcion) mandarOpcion(quiso.opcion);
-        else mandar(quiso.texto, false);
+        mandar(quiso, false);
         return;
       }
     }
@@ -292,20 +281,13 @@
   const elegir = (numero, rotulo) => {
     if (ocupado) return;
     burbuja(rotulo, 'ltc-yo');
-    if (contacto) {
-      mandarOpcion(numero);
-      return;
-    }
-    pendiente = { opcion: numero };
-    esperandoPedido = numero === '1';
-    if (esperandoPedido) burbuja('Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 30 kg churrasquito.');
-    else if (nombrePendiente) burbuja('¿A qué teléfono (WhatsApp) te contactamos?');
-    else burbuja('Dale. Antes, decime tu nombre o el de tu negocio.');
+    // Elegir otra cosa deja sin efecto lo que estaba esperando datos.
+    pendiente = null;
     prepararCampo();
-    campo.focus();
+    mandarOpcion(numero);
   };
 
-  const escribir = () => (contacto ? mandar(campo.value) : pedirDatos(campo.value));
+  const escribir = () => (pendiente ? pedirDatos(campo.value) : mandar(campo.value));
 
   /** Mensaje con la lista de opciones para tocar. */
   const mostrarOpciones = (texto) => {
@@ -352,7 +334,7 @@
   // salvo al escribir el nombre o el teléfono.
   campo.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing) return;
-    if ((contacto || esperandoPedido) && (e.shiftKey || matchMedia('(pointer: coarse)').matches)) return;
+    if (!pendiente && (e.shiftKey || matchMedia('(pointer: coarse)').matches)) return;
     e.preventDefault();
     escribir();
   });
@@ -364,7 +346,6 @@
     contacto = null;
     nombrePendiente = '';
     pendiente = null;
-    esperandoPedido = false;
     msgs.replaceChildren();
     campo.value = '';
     saludar();
