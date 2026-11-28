@@ -7,12 +7,13 @@ import { whatsappLink } from '../../../utils/whatsapp';
 const whatsapp = whatsappLink('Hola, quiero pedir precio.');
 ---
 <section class="hero" aria-labelledby="hero-title">
+  <div class="hero__frame">
   <Image
     class="hero__photo"
     src={frente}
     alt='Frente del local de Frigorífico La Trinidad, con sus carteles y dos camionetas de reparto'
     widths={[480, 760, 1087]}
-    sizes="100vw"
+    sizes="(min-width: 1087px) 1087px, 100vw"
     loading="eager"
     fetchpriority="high"
   />
@@ -30,6 +31,7 @@ const whatsapp = whatsappLink('Hola, quiero pedir precio.');
       <a class="btn hero__alt" href="#productos">Ver productos</a>
     </div>
     <p class="hero__status" id="open-status" hidden></p>
+  </div>
   </div>
 </section>
 <ul class="facts">
@@ -74,28 +76,22 @@ const whatsapp = whatsappLink('Hola, quiero pedir precio.');
 </script>
 
 <style>
+  /* La foto se ve entera; en pantallas anchas el texto va encima, sobre el piso. */
   .hero {
-    position: relative;
-    display: flex;
-    align-items: flex-end;
-    min-height: 84vh;
+    background: var(--color-ink);
     color: var(--color-white);
   }
 
-  .hero__photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 20%;
+  .hero__frame {
+    position: relative;
+    max-width: 1087px;
+    margin: 0 auto;
   }
 
-  .hero::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(rgb(24 27 29 / 0) 30%, rgb(24 27 29 / 0.75) 65%, rgb(24 27 29 / 0.94));
+  .hero__photo {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .hero__text {
@@ -175,6 +171,30 @@ const whatsapp = whatsappLink('Hola, quiero pedir precio.');
 
   .hero__status.is-open::before {
     background: #8fc4a0;
+  }
+
+  @media (min-width: 700px) {
+    .hero__text {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      padding: 8rem var(--space-lg) var(--space-lg);
+      background: linear-gradient(rgb(24 27 29 / 0), rgb(24 27 29 / 0.72) 35%, rgb(24 27 29 / 0.92));
+    }
+
+    .hero__text h1 {
+      max-width: 22ch;
+      font-size: clamp(2rem, 4.2vw, 3.2rem);
+    }
+
+    .hero__actions {
+      margin-top: var(--space-md);
+    }
+
+    .hero__status {
+      margin-top: var(--space-md);
+    }
   }
 
   .facts {
