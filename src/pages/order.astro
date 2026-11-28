@@ -30,7 +30,7 @@ const formatKg = (kg: number) => String(kg).replace('.', ',');
                 <h3>{p.name}</h3>
                 <p>{p.description}</p>
                 <p class="order__weight">Aprox. {formatKg(p.weightKg)} kg por {p.saleUnit}</p>
-                <a class="btn" href={whatsappLink(`Hola, quiero consultar por ${p.name}.`)} target="_blank" rel="noopener">Consultar</a>
+                <a class="btn" href={whatsappLink(`Hola, quiero consultar por ${p.name}.`)} target="_blank" rel="noopener">Consultar precio</a>
               </li>
             ))}
           </ul>

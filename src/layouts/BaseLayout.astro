@@ -7,7 +7,7 @@ import { getImage } from 'astro:assets';
 import iconSource from '../assets/logos/logo-flag.png';
 
 const {
-  title = 'Frigorífico "La Trinidad"',
+  title = 'Frigorífico "La Trinidad" · Carnicería en Buenos Aires',
   description = 'Cortes y chacinados de cerdo. José E. Rodó 6341, CABA. Lunes a sábado de 4 a 12 hs. Pedidos por WhatsApp.',
 } = Astro.props;
 const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'png' });
@@ -23,7 +23,7 @@ const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'p
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:locale" content="es_AR" />
-    <meta name="theme-color" content="#4bb3ea" />
+    <meta name="theme-color" content="#ecebe6" />
     <link rel="icon" type="image/png" href={icon.src} />
     <script is:inline>
       document.documentElement.classList.add('js-reveal');
@@ -35,12 +35,15 @@ const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'p
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap"
     />
   </head>
   <body>
+    <a class="skip" href="#main">Saltar al contenido</a>
     <Header />
-    <slot />
+    <main id="main">
+      <slot />
+    </main>
     <Footer />
     <!-- Chat de prueba del asistente: solo se carga si la dirección termina en ?bot=1 -->
     <script is:inline>

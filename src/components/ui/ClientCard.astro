@@ -37,15 +37,20 @@ const { client } = Astro.props;
   }
 
   .client-card:hover {
-    transform: translateY(-4px);
     box-shadow: var(--shadow-md);
   }
 
   .client-card img {
     width: 100%;
     height: auto;
-    aspect-ratio: 1 / 1;
-    object-fit: cover;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+    padding: var(--space-sm);
+    background: var(--color-white);
+  }
+
+  .client-card:hover img {
+    filter: none;
   }
 
   .client-card__body {

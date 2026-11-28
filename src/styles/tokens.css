@@ -1,31 +1,32 @@
 :root {
-  --color-bg: #f7f4ef;
-  --color-ink: #211512;
-  --color-sky: #4bb3ea;
-  --color-sky-deep: #2d8fc8;
-  --color-line: #e4ddd2;
-  --color-surface: #efe9df;
-  --color-white: #ffffff;
+  --color-bg: #f3f1ec;
+  --color-ink: #202325;
+  --color-sky: #a9b6ba;
+  --color-sky-deep: #8e9ca1;
+  --color-sky-ink: #4a5a60;
+  --color-line: #d8d5cd;
+  --color-surface: #e8e5de;
+  --color-white: #fbfaf7;
   --color-lcd: #123d1f;
 
-  --font-display: "Bebas Neue", "Arial Narrow", Impact, sans-serif;
-  --font-body: "Work Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo", "Arial Black", system-ui, sans-serif;
+  --font-body: "Archivo", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
 
   --text-display: clamp(2.6rem, 8vw, 5rem);
   --text-h2: clamp(2rem, 5vw, 3rem);
   --text-h3: clamp(1.25rem, 3vw, 1.6rem);
   --text-body: 1rem;
 
-  --header-h: 72px;
+  --header-h: 0px;
 
   --space-sm: 0.5rem;
   --space-md: 1rem;
   --space-lg: 2rem;
 
-  --radius-sm: 6px;
-  --radius-md: 14px;
-  --radius-full: 999px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-full: 2px;
 
-  --shadow-sm: 0 2px 8px rgba(33, 21, 18, 0.06);
-  --shadow-md: 0 12px 30px rgba(33, 21, 18, 0.12);
+  --shadow-sm: none;
+  --shadow-md: none;
 }

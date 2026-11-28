@@ -1,42 +1,38 @@
 ---
-import Carousel from '../../ui/Carousel.astro';
 import ClientCard from '../../ui/ClientCard.astro';
 import { clientGroups } from '../../../utils/clients';
 
 const featured = clientGroups.flatMap((group) => group.clients);
 ---
-<section class="clients section">
-  <h2 data-reveal="up">Confían en nosotros</h2>
-  <div class="clients__wrap" data-reveal="up">
-    <Carousel label="Clientes destacados" sm={1} md={2} lg={3} autoplay={5000}>
-      {featured.map((client) => (
-        <div class="carousel__slide">
-          <ClientCard client={client} />
-        </div>
-      ))}
-    </Carousel>
+<section class="clients section" aria-labelledby="featured-title">
+  <div class="clients__inner">
+    <h2 id="featured-title"><span class="eyebrow">Clientes</span>Confían en nosotros</h2>
+    <ul>
+      {featured.map((client) => <li><ClientCard client={client} /></li>)}
+    </ul>
+    <p><a class="btn" href="/clients">Ver más sobre los clientes</a></p>
   </div>
-  <p class="clients__more" data-reveal="up">
-    <a class="btn btn--sky" href="/clients">Ver más clientes</a>
-  </p>
 </section>
 <style>
   .clients {
-    background: var(--color-ink);
-    color: var(--color-white);
+    background: var(--color-surface);
   }
 
-  .clients h2,
-  .clients__more {
-    text-align: center;
-  }
-
-  .clients__wrap {
+  .clients__inner {
     max-width: 1100px;
     margin: 0 auto;
   }
 
-  .clients__more {
-    margin-top: var(--space-lg);
+  .clients ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+    gap: 1.25rem;
+    margin: var(--space-lg) 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .clients p {
+    text-align: center;
   }
 </style>

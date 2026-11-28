@@ -1,84 +1,107 @@
 ---
 import { Image } from 'astro:assets';
-import logo from '../../assets/logos/logo-transparent.png';
+import logo from '../../assets/logos/logo-header.png';
 ---
-<header class="header" id="site-header">
-  <a class="header__brand" href="/" aria-label='Frigorífico "La Trinidad" - inicio'>
-    <Image src={logo} alt='Frigorífico "La Trinidad"' width={48} height={48} />
+<header class="header">
+  <a class="header__brand" href="/" aria-label='Frigorífico "La Trinidad", inicio'>
+    <Image src={logo} alt="" height={128} width={Math.round((128 * logo.width) / logo.height)} loading="eager" />
   </a>
+  <nav class="header__nav" aria-label="Principal">
+    <a href="/#productos">Productos</a>
+    <a href="/clients">Clientes</a>
+    <a href="/store">El local</a>
+    <a href="#contacto">Contacto</a>
+  </nav>
   <a class="header__order" href="/order">Hacer pedido</a>
 </header>
-
-<script>
-  const header = document.getElementById('site-header');
-  if (header) {
-    let ticking = false;
-    const update = () => {
-      header.classList.toggle('is-scrolled', window.scrollY > 40);
-      ticking = false;
-    };
-    window.addEventListener(
-      'scroll',
-      () => {
-        if (!ticking) {
-          ticking = true;
-          requestAnimationFrame(update);
-        }
-      },
-      { passive: true }
-    );
-    update();
-  }
-</script>
-
 <style>
   .header {
     position: sticky;
     top: 0;
     z-index: 100;
-    display: flex;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas: 'brand nav order';
     align-items: center;
-    justify-content: space-between;
-    height: var(--header-h);
-    margin-bottom: calc(var(--header-h) * -1);
-    padding: 0 var(--space-md);
-    border-bottom: 1px solid transparent;
-    background: transparent;
-    transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+    gap: 0 var(--space-md);
+    padding: 0.5rem var(--space-md);
+    border-bottom: 1px solid var(--color-line);
+    background: var(--color-white);
   }
 
-  .header.is-scrolled {
-    background: rgb(247 244 239 / 0.82);
-    border-bottom-color: var(--color-line);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
+  .header__brand {
+    grid-area: brand;
   }
 
   .header__brand img {
-    width: 48px;
-    height: 48px;
+    width: auto;
+    height: 56px;
+  }
+
+  .header__nav {
+    grid-area: nav;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .header__nav a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 0.75rem;
+    color: var(--color-ink);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+  }
+
+  .header__nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--color-sky);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
   }
 
   .header__order {
-    padding: 0.55rem 1.1rem;
-    border: 1px solid var(--color-ink);
+    grid-area: order;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 1.1rem;
     border-radius: var(--radius-sm);
-    color: var(--color-ink);
-    font-size: 0.85rem;
-    font-weight: 600;
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-size: 0.75rem;
+    font-weight: 800;
     letter-spacing: 0.08em;
     text-decoration: none;
     text-transform: uppercase;
-    transition: background 0.2s ease, color 0.2s ease;
   }
 
-  .header__order:hover {
-    background: var(--color-ink);
-    color: var(--color-white);
+  .header a:focus-visible {
+    outline: 3px solid var(--color-sky-ink);
+    outline-offset: 2px;
   }
 
-  .header__order:focus-visible {
-    outline: 2px solid var(--color-sky);
-    outline-offset: 3px;
+  @media (max-width: 760px) {
+    .header {
+      grid-template-columns: 1fr auto;
+      grid-template-areas: 'brand order' 'nav nav';
+      padding: 0.4rem 0.75rem 0;
+    }
+
+    .header__brand img {
+      height: 48px;
+    }
+
+    .header__nav {
+      justify-content: space-between;
+    }
+
+    .header__nav a {
+      padding: 0 0.25rem;
+      font-size: 0.9rem;
+    }
   }
 </style>

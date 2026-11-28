@@ -1,0 +1,164 @@
+---
+import { Image } from 'astro:assets';
+import products from '../../../data/products.json';
+import { resolveImage } from '../../../utils/images';
+import { whatsappLink } from '../../../utils/whatsapp';
+
+const categories = [...new Set(products.map((p) => p.category))];
+const slug = (c: string) => c.split(' ')[0].toLowerCase();
+const formatKg = (kg: number) => String(kg).replace('.', ',');
+const titles: Record<string, string> = { Cortes: 'Cortes', Chacinados: 'Embutidos' };
+---
+<section class="board section" id="productos" aria-labelledby="products-title">
+  <div class="board__inner">
+    <h2 id="products-title"><span class="eyebrow">Productos</span>Cortes y embutidos</h2>
+    <p class="board__jump">
+      {categories.map((c) => <a href={`#${slug(c)}`}>{titles[c] ?? c}</a>)}
+    </p>
+    {categories.map((category) => (
+      <div class="board__group" id={slug(category)}>
+        <h3><span>{titles[category] ?? category}</span></h3>
+        <ul>
+          {products.filter((p) => p.category === category).map((p) => (
+            <li>
+              <a href={whatsappLink(`Hola, quiero consultar el precio de ${p.name}.`)} target="_blank" rel="noopener" aria-label={`Consultar precio de ${p.name}, ${formatKg(p.weightKg)} kilos aproximados por ${p.saleUnit}`}>
+                <span class="board__photo">
+                  <Image src={resolveImage(p.image)} alt="" width={240} loading="lazy" />
+                </span>
+                <strong>{p.name}</strong>
+                <span class="board__weight">{formatKg(p.weightKg)} kg aprox. por {p.saleUnit}</span>
+                <span class="board__ask">Consultar precio</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
+    <p class="board__more"><a class="btn board__btn" href="/order">Ver detalle de cada producto</a></p>
+  </div>
+</section>
+<style>
+  .board__inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .board h2 {
+    font-size: clamp(2.2rem, 5vw, 3.4rem);
+  }
+
+  .board__jump {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-lg);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .board__jump a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    color: var(--color-ink);
+    font-size: 0.78rem;
+    letter-spacing: 0.16em;
+    text-decoration: none;
+    text-transform: uppercase;
+  }
+
+  .board__jump a:hover {
+    box-shadow: inset 0 -2px var(--color-ink);
+  }
+
+  .board__group {
+    margin-top: 4rem;
+    scroll-margin-top: 140px;
+  }
+
+  .board__group h3 {
+    font-size: 1.5rem;
+  }
+
+  .board ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(46%, 230px), 1fr));
+    gap: 2.5rem 1.25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .board li a {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  .board li a:focus-visible,
+  .board__jump a:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 4px;
+  }
+
+  .board__photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
+    margin-bottom: 1rem;
+    padding: var(--space-md);
+    background: var(--color-surface);
+    transition: background 0.3s ease;
+  }
+
+  .board li a:hover .board__photo {
+    background: #dde1e0;
+  }
+
+  .board__photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 10px rgb(24 27 29 / 0.3));
+    transition: transform 0.3s ease;
+  }
+
+  .board li a:hover .board__photo img {
+    transform: scale(1.07);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .board__photo img {
+      transition: none;
+    }
+  }
+
+  .board strong {
+    font: 700 1.1rem/1.25 var(--font-display);
+    text-transform: uppercase;
+  }
+
+  .board__weight {
+    font-size: 0.85rem;
+    color: #5c6163;
+  }
+
+  .board__ask {
+    align-self: flex-start;
+    margin-top: auto;
+    padding: 0.9rem 0 0.25rem;
+    border-bottom: 1px solid var(--color-sky);
+    font-size: 0.72rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .board li a:hover .board__ask {
+    border-color: var(--color-ink);
+  }
+
+  .board__more {
+    margin-top: 4rem;
+    text-align: center;
+  }
+</style>
