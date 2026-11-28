@@ -1,7 +1,9 @@
 {
   "hosting": {
     "site": "frigorifico-la-trinidad",
-    "public": "public",
+    "public": "dist",
+    "predeploy": "npm run build",
+    "cleanUrls": true,
     "ignore": [
       "firebase.json",
       "**/.*",
@@ -9,7 +11,7 @@
     ],
     "headers": [
       {
-        "source": "**/*.@(html|js)",
+        "source": "**",
         "headers": [
           { "key": "Cache-Control", "value": "no-cache" }
         ]

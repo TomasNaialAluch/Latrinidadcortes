@@ -1,0 +1,78 @@
+---
+import ClientCard from '../../ui/ClientCard.astro';
+import type { Client } from '../../../utils/clients';
+
+interface Props {
+  id: string;
+  title: string;
+  clients: Client[];
+  tone?: 'bg' | 'surface';
+}
+
+const { id, title, clients, tone = 'bg' } = Astro.props;
+const count = `${clients.length} ${clients.length === 1 ? 'cliente' : 'clientes'}`;
+---
+<section class:list={['clients-list', 'section', `clients-list--${tone}`]} id={id} aria-labelledby={`${id}-title`}>
+  <div class="clients-list__inner">
+    <header class="clients-list__head" data-reveal="up">
+      <h2 id={`${id}-title`}>{title}</h2>
+      <p class="clients-list__count">{count}</p>
+    </header>
+    <div class="clients-list__grid" data-reveal-stagger="up">
+      {clients.map((client) => (
+        <div class="clients-list__item">
+          <ClientCard client={client} />
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+<style>
+  .clients-list {
+    scroll-margin-top: var(--header-h);
+  }
+
+  .clients-list--surface {
+    background: var(--color-surface);
+  }
+
+  .clients-list__inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .clients-list__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-md);
+    margin-bottom: var(--space-lg);
+    padding-bottom: var(--space-md);
+    border-bottom: 1px solid var(--color-line);
+  }
+
+  .clients-list :global(.client-card__text) {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+
+  .clients-list__head h2 {
+    margin: 0;
+  }
+
+  .clients-list__count {
+    margin: 0;
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    opacity: 0.6;
+  }
+
+  .clients-list__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: var(--space-lg) var(--space-md);
+  }
+</style>

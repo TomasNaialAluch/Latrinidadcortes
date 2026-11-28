@@ -1,0 +1,14 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import ClientsHero from '../components/sections/clients/ClientsHero.astro';
+import ClientsList from '../components/sections/clients/ClientsList.astro';
+import JoinBanner from '../components/sections/clients/JoinBanner.astro';
+import { clientGroups } from '../utils/clients';
+---
+<BaseLayout title='Clientes · Frigorífico "La Trinidad"'>
+  <ClientsHero groups={clientGroups} />
+  {clientGroups.map((group, i) => (
+    <ClientsList id={group.id} title={group.title} clients={group.clients} tone={i % 2 === 0 ? 'bg' : 'surface'} />
+  ))}
+  <JoinBanner />
+</BaseLayout>

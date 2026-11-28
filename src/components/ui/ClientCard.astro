@@ -1,0 +1,75 @@
+---
+import { Image } from 'astro:assets';
+import { resolveImage } from '../../utils/images';
+import type { Client } from '../../utils/clients';
+
+interface Props {
+  client: Client;
+}
+
+const { client } = Astro.props;
+---
+<article class="client-card">
+  <Image
+    src={resolveImage(client.image)}
+    alt={client.name}
+    width={640}
+    height={480}
+    loading="lazy"
+  />
+  <div class="client-card__body">
+    <h3>{client.name}</h3>
+    <p class="client-card__meta">{client.category} · {client.neighborhood}</p>
+    <p class="client-card__text">{client.description}</p>
+  </div>
+</article>
+<style>
+  .client-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-sm);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+  }
+
+  .client-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+  }
+
+  .client-card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+  }
+
+  .client-card__body {
+    padding: var(--space-md);
+  }
+
+  .client-card h3 {
+    margin: 0;
+  }
+
+  .client-card__meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    opacity: 0.7;
+  }
+
+  .client-card__text {
+    display: -webkit-box;
+    margin: var(--space-sm) 0 0;
+    overflow: hidden;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    -webkit-line-clamp: 3;
+    line-clamp: 3;
+    -webkit-box-orient: vertical;
+  }
+</style>

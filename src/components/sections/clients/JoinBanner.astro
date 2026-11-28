@@ -1,0 +1,55 @@
+---
+import site from '../../../data/site.json';
+import { whatsappLink } from '../../../utils/whatsapp';
+
+const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.');
+---
+<section class="join section" aria-labelledby="join-title">
+  <div class="join__inner">
+    <h2 id="join-title" data-reveal="up">Sumate a la familia La Trinidad</h2>
+    <p data-reveal="up" data-reveal-delay="0.1">
+      Si tenés una carnicería, parrilla, restaurante, supermercado, geriátrico, salón de eventos
+      o cocina de catering, escribinos y te armamos una cotización a medida.
+    </p>
+    <div class="join__actions" data-reveal="up" data-reveal-delay="0.2">
+      {whatsapp && (
+        <a class="btn" href={whatsapp} target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+      )}
+      <a class="btn join__call" href={`tel:${site.phoneLink}`}>Llamar {site.phone}</a>
+    </div>
+  </div>
+</section>
+<style>
+  .join {
+    background: radial-gradient(ellipse at 50% 30%, var(--color-sky) 0%, var(--color-sky) 40%, var(--color-sky-deep) 100%);
+    color: var(--color-ink);
+    text-align: center;
+  }
+
+  .join__inner {
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  .join p {
+    margin: 0 0 var(--space-lg);
+    font-size: 1.1rem;
+  }
+
+  .join__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--space-md);
+  }
+
+  .join__call {
+    background: transparent;
+    color: var(--color-ink);
+  }
+
+  .join__call:hover {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+</style>

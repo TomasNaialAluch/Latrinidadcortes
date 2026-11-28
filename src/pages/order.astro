@@ -1,0 +1,118 @@
+---
+import { Image } from 'astro:assets';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import products from '../data/products.json';
+import { resolveImage } from '../utils/images';
+import { whatsappLink } from '../utils/whatsapp';
+
+const categories = [...new Set(products.map((p) => p.category))];
+const general = whatsappLink('Hola, quiero hacer una consulta/pedido.');
+const formatKg = (kg: number) => String(kg).replace('.', ',');
+---
+<BaseLayout title='Hacé tu pedido · Frigorífico "La Trinidad"'>
+  <section class="order section">
+    <div class="order__inner">
+      <a class="order__back" href="/">← Volver al inicio</a>
+      <h1>Hacé tu pedido</h1>
+      <p class="order__intro">
+        Elegí lo que te interesa y contactanos por WhatsApp. Te asesoramos y armamos un precio
+        a medida según tu volumen y tipo de negocio.
+      </p>
+      <a class="btn" href={general} target="_blank" rel="noopener">Contactar por WhatsApp</a>
+
+      {categories.map((category) => (
+        <div class="order__group">
+          <h2>{category}</h2>
+          <ul class="order__grid">
+            {products.filter((p) => p.category === category).map((p) => (
+              <li class="order__card">
+                <Image src={resolveImage(p.image)} alt={p.name} width={360} loading="lazy" />
+                <h3>{p.name}</h3>
+                <p>{p.description}</p>
+                <p class="order__weight">Aprox. {formatKg(p.weightKg)} kg por {p.saleUnit}</p>
+                <a class="btn" href={whatsappLink(`Hola, quiero consultar por ${p.name}.`)} target="_blank" rel="noopener">Consultar</a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+
+      <p class="order__end">
+        <a class="btn" href={general} target="_blank" rel="noopener">Contactar por WhatsApp</a>
+      </p>
+    </div>
+  </section>
+</BaseLayout>
+<style>
+  .order {
+    padding-top: calc(var(--header-h) + var(--space-lg));
+  }
+
+  .order__inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .order__back {
+    display: inline-block;
+    margin-bottom: var(--space-md);
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .order__intro {
+    max-width: 560px;
+  }
+
+  .order__group {
+    margin-top: 3rem;
+  }
+
+  .order__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .order__card {
+    display: flex;
+    flex-direction: column;
+    padding: var(--space-md);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .order__card img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: contain;
+  }
+
+  .order__card h3 {
+    margin: var(--space-sm) 0;
+  }
+
+  .order__card p {
+    margin: 0 0 var(--space-sm);
+    font-size: 0.9rem;
+  }
+
+  .order__card .order__weight {
+    margin-top: auto;
+    font-weight: 600;
+  }
+
+  .order__card .btn {
+    text-align: center;
+  }
+
+  .order__end {
+    margin-top: 3rem;
+    text-align: center;
+  }
+</style>

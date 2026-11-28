@@ -1,0 +1,219 @@
+---
+const { label, sm = 1, md = 2, lg = 3, autoplay = 0, class: className = '' } = Astro.props;
+---
+<div
+  class:list={['carousel', className]}
+  role="region"
+  aria-roledescription="carousel"
+  aria-label={label}
+  data-autoplay={autoplay}
+  style={`--per-sm:${sm};--per-md:${md};--per-lg:${lg}`}
+>
+  <div class="carousel__viewport">
+    <div class="carousel__track">
+      <slot />
+    </div>
+  </div>
+  <div class="carousel__controls">
+    <button type="button" class="carousel__btn" data-prev aria-label="Anterior">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <div class="carousel__dots" role="tablist" aria-label="Diapositivas"></div>
+    <button type="button" class="carousel__btn" data-next aria-label="Siguiente">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+    </button>
+  </div>
+</div>
+
+<script>
+  import EmblaCarousel from 'embla-carousel';
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  document.querySelectorAll<HTMLElement>('.carousel').forEach((root) => {
+    const viewport = root.querySelector<HTMLElement>('.carousel__viewport');
+    const prev = root.querySelector<HTMLButtonElement>('[data-prev]');
+    const next = root.querySelector<HTMLButtonElement>('[data-next]');
+    const dotsEl = root.querySelector<HTMLElement>('.carousel__dots');
+    if (!viewport || !prev || !next || !dotsEl) return;
+
+    const embla = EmblaCarousel(viewport, {
+      align: 'start',
+      containScroll: 'trimSnaps',
+      slidesToScroll: 1,
+    });
+
+    let dots: HTMLButtonElement[] = [];
+
+    const buildDots = () => {
+      dotsEl.innerHTML = '';
+      dots = embla.scrollSnapList().map((_, i) => {
+        const dot = document.createElement('button');
+        dot.type = 'button';
+        dot.className = 'carousel__dot';
+        dot.setAttribute('role', 'tab');
+        dot.setAttribute('aria-label', `Ir a la diapositiva ${i + 1}`);
+        dot.addEventListener('click', () => embla.scrollTo(i));
+        dotsEl.appendChild(dot);
+        return dot;
+      });
+      root.classList.toggle('is-static', dots.length <= 1);
+    };
+
+    const sync = () => {
+      const current = embla.selectedScrollSnap();
+      dots.forEach((dot, i) => dot.setAttribute('aria-selected', String(i === current)));
+      prev.disabled = !embla.canScrollPrev();
+      next.disabled = !embla.canScrollNext();
+    };
+
+    buildDots();
+    sync();
+    embla.on('select', sync);
+    embla.on('reInit', () => {
+      buildDots();
+      sync();
+    });
+
+    prev.addEventListener('click', () => embla.scrollPrev());
+    next.addEventListener('click', () => embla.scrollNext());
+    root.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') embla.scrollPrev();
+      if (e.key === 'ArrowRight') embla.scrollNext();
+    });
+
+    const delay = Number(root.dataset.autoplay) || 0;
+    if (delay > 0 && !reduceMotion) {
+      let timer: number | undefined;
+      const start = () => {
+        stop();
+        timer = window.setInterval(() => {
+          if (embla.canScrollNext()) embla.scrollNext();
+          else embla.scrollTo(0);
+        }, delay);
+      };
+      const stop = () => window.clearInterval(timer);
+
+      root.addEventListener('pointerenter', stop);
+      root.addEventListener('pointerleave', start);
+      root.addEventListener('focusin', stop);
+      root.addEventListener('focusout', start);
+      embla.on('pointerDown', stop);
+      start();
+    }
+  });
+</script>
+
+<style>
+  .carousel {
+    --gap: 1rem;
+    --per: var(--per-sm);
+    position: relative;
+  }
+
+  @media (min-width: 700px) {
+    .carousel {
+      --per: var(--per-md);
+    }
+  }
+
+  @media (min-width: 1000px) {
+    .carousel {
+      --per: var(--per-lg);
+    }
+  }
+
+  .carousel__viewport {
+    overflow: hidden;
+    padding-block: 16px;
+    margin-block: -16px;
+  }
+
+  .carousel__track {
+    display: flex;
+    margin-left: calc(var(--gap) * -1);
+    touch-action: pan-y pinch-zoom;
+  }
+
+  .carousel__track > :global(.carousel__slide) {
+    flex: 0 0 calc(100% / var(--per));
+    min-width: 0;
+    padding-left: var(--gap);
+  }
+
+  .carousel__controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-md);
+    margin-top: var(--space-lg);
+  }
+
+  .carousel.is-static .carousel__controls {
+    display: none;
+  }
+
+  .carousel__btn {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 1px solid currentColor;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, opacity 0.2s ease;
+  }
+
+  .carousel__btn:hover:not(:disabled) {
+    background: var(--color-sky);
+    border-color: var(--color-sky);
+    color: var(--color-ink);
+  }
+
+  .carousel__btn:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  .carousel__btn:focus-visible,
+  .carousel__dot:focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+
+  .carousel__btn svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .carousel__dots {
+    display: flex;
+    gap: 0.5rem;
+  }
+
+  .carousel__dots :global(.carousel__dot) {
+    width: 24px;
+    height: 3px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: currentColor;
+    color: inherit;
+    opacity: 0.25;
+    cursor: pointer;
+    transition: opacity 0.2s ease, width 0.2s ease;
+  }
+
+  .carousel__dots :global(.carousel__dot[aria-selected='true']) {
+    width: 40px;
+    opacity: 1;
+  }
+</style>

@@ -1,0 +1,84 @@
+---
+import { Image } from 'astro:assets';
+import logo from '../../assets/logos/logo-transparent.png';
+---
+<header class="header" id="site-header">
+  <a class="header__brand" href="/" aria-label='Frigorífico "La Trinidad" - inicio'>
+    <Image src={logo} alt='Frigorífico "La Trinidad"' width={48} height={48} />
+  </a>
+  <a class="header__order" href="/order">Hacer pedido</a>
+</header>
+
+<script>
+  const header = document.getElementById('site-header');
+  if (header) {
+    let ticking = false;
+    const update = () => {
+      header.classList.toggle('is-scrolled', window.scrollY > 40);
+      ticking = false;
+    };
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!ticking) {
+          ticking = true;
+          requestAnimationFrame(update);
+        }
+      },
+      { passive: true }
+    );
+    update();
+  }
+</script>
+
+<style>
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--header-h);
+    margin-bottom: calc(var(--header-h) * -1);
+    padding: 0 var(--space-md);
+    border-bottom: 1px solid transparent;
+    background: transparent;
+    transition: background 0.3s ease, border-color 0.3s ease, backdrop-filter 0.3s ease;
+  }
+
+  .header.is-scrolled {
+    background: rgb(247 244 239 / 0.82);
+    border-bottom-color: var(--color-line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .header__brand img {
+    width: 48px;
+    height: 48px;
+  }
+
+  .header__order {
+    padding: 0.55rem 1.1rem;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    color: var(--color-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    text-transform: uppercase;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .header__order:hover {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .header__order:focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+</style>

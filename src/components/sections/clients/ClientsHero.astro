@@ -1,0 +1,100 @@
+---
+import type { ClientGroup } from '../../../utils/clients';
+
+interface Props {
+  groups: ClientGroup[];
+}
+
+const { groups } = Astro.props;
+---
+<section class="clients-hero section">
+  <div class="clients-hero__inner">
+    <a class="clients-hero__back" href="/" data-reveal="fade">← Volver al inicio</a>
+    <p class="clients-hero__label" data-reveal="up">Clientes</p>
+    <h1 data-reveal="up" data-reveal-delay="0.1">Confían en nosotros</h1>
+    <p class="clients-hero__intro" data-reveal="up" data-reveal-delay="0.2">
+      Trabajamos con carnicerías, parrillas, restaurantes y otros negocios del rubro.
+      Estos son algunos de los que eligen Frigorífico "La Trinidad".
+    </p>
+    <ul class="clients-hero__chips" data-reveal-stagger="up">
+      {groups.map((group) => (
+        <li><a href={`#${group.id}`}>{group.title}</a></li>
+      ))}
+    </ul>
+  </div>
+</section>
+<style>
+  .clients-hero {
+    padding-top: calc(var(--header-h) + clamp(2.5rem, 6vw, 4.5rem));
+    padding-bottom: clamp(2rem, 5vw, 3.5rem);
+  }
+
+  .clients-hero__inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .clients-hero__back {
+    display: inline-block;
+    margin-bottom: var(--space-lg);
+    font-size: 0.9rem;
+    color: inherit;
+    text-decoration: none;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+  }
+
+  .clients-hero__back:hover {
+    opacity: 1;
+  }
+
+  .clients-hero__label {
+    margin: 0 0 var(--space-sm);
+    font-size: 0.8rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-sky-deep);
+  }
+
+  .clients-hero h1 {
+    margin-bottom: var(--space-md);
+  }
+
+  .clients-hero__intro {
+    max-width: 560px;
+    margin: 0 0 var(--space-lg);
+    font-size: 1.1rem;
+  }
+
+  .clients-hero__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .clients-hero__chips a {
+    display: inline-block;
+    padding: 0.4rem 0.9rem;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: inherit;
+    text-decoration: none;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .clients-hero__chips a:hover {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .clients-hero a:focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+</style>

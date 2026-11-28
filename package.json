@@ -1,0 +1,30 @@
+{
+  "name": "latrinidadcortes",
+  "version": "1.0.0",
+  "description": "Sitio web para Frigorífico \"La Trinidad\", venta de cortes y chacinados de cerdo.",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TomasNaialAluch/Latrinidadcortes.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/TomasNaialAluch/Latrinidadcortes/issues"
+  },
+  "homepage": "https://github.com/TomasNaialAluch/Latrinidadcortes#readme",
+  "dependencies": {
+    "astro": "^7.3.3",
+    "embla-carousel": "^8.6.0",
+    "gsap": "^3.15.0"
+  }
+}
