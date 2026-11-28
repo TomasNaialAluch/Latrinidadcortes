@@ -35,6 +35,11 @@ const segments = [
   </div>
 </section>
 <style>
+  /* La animación de entrada corre el logo hacia el costado: sin esto el celular se ensancha. */
+  .about {
+    overflow: clip;
+  }
+
   .about__inner {
     display: grid;
     gap: var(--space-lg);

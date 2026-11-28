@@ -9,8 +9,9 @@
   const CLAVE_CONTACTO = 'lt_chat_contacto';
   const WHATSAPP = 'https://wa.me/5491173508899';
   const ESPERA_MAX_MS = 25000;
-  const ATAJOS = [
-    ['Menú', 'menú'], ['Pedido', '1'], ['Horarios', '2'], ['Precios', '3'], ['Promos', '4'], ['Estado', '5'], ['Persona', '6'],
+  // Número que entiende el bot y cómo se muestra en la lista.
+  const OPCIONES = [
+    ['1', 'Hacer un pedido'], ['2', 'Horarios y ubicación'], ['3', 'Precios'], ['4', 'Promociones'], ['6', 'Hablar con una persona'],
   ];
 
   const nuevaSesion = () => {
@@ -44,36 +45,45 @@
   let contacto = leerContacto();
 
   const css = `
-    .ltc-boton{position:fixed;right:16px;bottom:16px;z-index:9999;background:#7a1f26;color:#fff;border:0;border-radius:999px;padding:12px 20px;font:600 15px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-    .ltc-boton:hover{background:#5c161c}
-    .ltc-panel{position:fixed;right:16px;bottom:16px;z-index:10000;width:min(380px,calc(100vw - 24px));height:min(580px,calc(100vh - 32px));background:#fff;border:1px solid #e4ded8;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.28);display:none;flex-direction:column;overflow:hidden;font:15px/1.45 system-ui,sans-serif;color:#231f20}
+    .ltc-boton{position:fixed;right:20px;bottom:20px;z-index:9999;display:flex;align-items:center;justify-content:center;gap:14px;min-height:72px;padding:18px 38px;background:#202325;color:#fbfaf7;border:2px solid #fbfaf7;border-radius:2px;font:800 20px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:0 8px 28px rgba(0,0,0,.4);transition:background .2s ease,color .2s ease;animation:ltc-latido 1.8s ease-out 1s 4}
+    .ltc-boton:hover{background:#fbfaf7;color:#202325;border-color:#202325}
+    .ltc-boton svg{width:28px;height:28px;flex:none}
+    @keyframes ltc-latido{0%{box-shadow:0 8px 28px rgba(0,0,0,.4),0 0 0 0 rgba(169,182,186,.95)}100%{box-shadow:0 8px 28px rgba(0,0,0,.4),0 0 0 20px rgba(169,182,186,0)}}
+    @media (max-width:600px){.ltc-boton{left:12px;right:12px;bottom:12px}body{padding-bottom:96px}}
+    @media (prefers-reduced-motion:reduce){.ltc-boton{animation:none}}
+    .ltc-panel{position:fixed;right:16px;bottom:16px;z-index:10000;width:min(390px,calc(100vw - 24px));height:min(620px,calc(100vh - 32px));background:#e8e5de;border-radius:8px;box-shadow:0 12px 40px rgba(0,0,0,.35);display:none;flex-direction:column;overflow:hidden;font:15px/1.4 Archivo,system-ui,sans-serif;color:#202325}
     .ltc-panel.ltc-abierto{display:flex}
-    .ltc-cab{background:#7a1f26;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:8px}
-    .ltc-cab strong{flex:1;font-size:15px}
-    .ltc-tag{background:#fff;color:#7a1f26;border-radius:999px;font-size:11px;font-weight:700;padding:2px 8px;letter-spacing:.04em}
-    .ltc-icono{background:transparent;border:0;color:#fff;cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px}
-    .ltc-icono:hover{background:rgba(255,255,255,.18)}
-    .ltc-msgs{flex:1;overflow-y:auto;padding:14px;background:#f7f4f0;display:flex;flex-direction:column;gap:8px}
-    .ltc-m{max-width:86%;padding:9px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;border:1px solid #e4ded8;background:#fff}
-    .ltc-m.ltc-yo{align-self:flex-end;background:#7a1f26;color:#fff;border-color:#7a1f26}
-    .ltc-m.ltc-esperando{color:#6b6561;font-style:italic}
-    .ltc-atajos{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;border-top:1px solid #e4ded8;background:#fff}
-    .ltc-atajos button{border:1px solid #7a1f26;background:#fff;color:#7a1f26;border-radius:999px;padding:4px 11px;font:600 13px/1.3 system-ui,sans-serif;cursor:pointer}
-    .ltc-atajos button:hover{background:#7a1f26;color:#fff}
-    .ltc-form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid #e4ded8;background:#fff}
-    .ltc-form textarea{flex:1;min-width:0;resize:none;max-height:120px;border:1px solid #cfc7bf;border-radius:10px;padding:9px 11px;font:16px/1.35 system-ui,sans-serif}
-    .ltc-form button{border:0;background:#7a1f26;color:#fff;border-radius:10px;padding:9px 15px;font:600 15px system-ui,sans-serif;cursor:pointer}
+    @media (max-width:600px){.ltc-panel{inset:0;width:auto;height:auto;border-radius:0}}
+    .ltc-cab{background:#202325;color:#fbfaf7;padding:10px 12px;display:flex;align-items:center;gap:10px}
+    .ltc-avatar{flex:none;width:40px;height:40px;border-radius:50%;background:#a9b6ba;color:#202325;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px}
+    .ltc-quien{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+    .ltc-quien strong{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ltc-quien span{font-size:12px;color:#a9b6ba}
+    .ltc-icono{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#fbfaf7;font:20px/1 system-ui,sans-serif;cursor:pointer}
+    .ltc-icono:hover{background:rgba(255,255,255,.16)}
+    .ltc-msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:#e8e5de radial-gradient(#d3cfc5 1.2px,transparent 1.3px) 0 0/18px 18px}
+    .ltc-m{position:relative;align-self:flex-start;max-width:84%;padding:7px 10px 4px;border-radius:0 8px 8px 8px;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.14);white-space:pre-wrap;word-break:break-word}
+    .ltc-m::before{content:'';position:absolute;top:0;left:-8px;border-top:8px solid #fff;border-left:8px solid transparent}
+    .ltc-m.ltc-yo{align-self:flex-end;background:#d3e2e7;border-radius:8px 0 8px 8px}
+    .ltc-m.ltc-yo::before{left:auto;right:-8px;border-top-color:#d3e2e7;border-left:0;border-right:8px solid transparent}
+    .ltc-m.ltc-esperando{color:#4a5a60;font-style:italic;padding-bottom:7px}
+    .ltc-hora{display:block;text-align:right;font-size:11px;line-height:1.3;color:#6a777c}
+    .ltc-lista{display:flex;flex-direction:column;margin:8px -10px 0;white-space:normal}
+    .ltc-lista button{border:0;border-top:1px solid #d8d5cd;background:transparent;color:#2f6475;padding:12px 14px;text-align:center;font:700 15px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
+    .ltc-lista button:hover{background:#eef4f6}
+    .ltc-lista button:disabled{opacity:.55;cursor:not-allowed}
+    .ltc-atajos{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;flex:none}
+    .ltc-atajos button{flex:none;border:0;border-radius:999px;background:#fff;color:#202325;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:7px 13px;font:600 13px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
+    .ltc-atajos button:hover{background:#d3e2e7}
+    .ltc-form{display:flex;align-items:flex-end;gap:8px;padding:4px 10px 8px}
+    .ltc-form textarea{flex:1;min-width:0;height:46px;max-height:120px;resize:none;border:0;border-radius:23px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:12px 16px;font:16px/1.35 Archivo,system-ui,sans-serif;color:#202325}
+    .ltc-form button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#202325;color:#fbfaf7;display:flex;align-items:center;justify-content:center;cursor:pointer}
+    .ltc-form button svg{width:22px;height:22px}
     .ltc-form button:disabled,.ltc-form textarea:disabled{opacity:.55;cursor:not-allowed}
-    .ltc-nota{font-size:12px;color:#6b6561;padding:0 12px 10px;background:#fff}
-    .ltc-datos{flex:1;overflow-y:auto;padding:16px;background:#f7f4f0;display:flex;flex-direction:column;gap:10px}
-    .ltc-datos label{display:flex;flex-direction:column;gap:4px;font-weight:600;font-size:14px}
-    .ltc-datos input{border:1px solid #cfc7bf;border-radius:10px;padding:10px 11px;font:16px system-ui,sans-serif}
-    .ltc-datos button{border:0;background:#7a1f26;color:#fff;border-radius:10px;padding:11px;font:600 15px system-ui,sans-serif;cursor:pointer}
-    .ltc-datos p{margin:0}
-    .ltc-error{color:#a3121c;font-size:13px;min-height:18px}
+    .ltc-nota{font-size:11px;text-align:center;color:#4a5a60;padding:0 12px 8px}
+    .ltc-nota a{color:#202325;font-weight:700}
     .ltc-panel [hidden]{display:none}
-    .ltc-nota a{color:#7a1f26;font-weight:600}
-    .ltc-panel :focus-visible,.ltc-boton:focus-visible{outline:3px solid #e0a3a8;outline-offset:2px}
+    .ltc-panel :focus-visible,.ltc-boton:focus-visible{outline:3px solid #8e9ca1;outline-offset:2px}
   `;
   const estilo = document.createElement('style');
   estilo.textContent = css;
@@ -85,8 +95,22 @@
     if (texto !== undefined) nodo.textContent = texto;
     return nodo;
   };
+  const svg = (tag, atributos) => {
+    const nodo = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    Object.entries(atributos).forEach(([k, v]) => nodo.setAttribute(k, v));
+    return nodo;
+  };
+  const dibujo = (trazo, atributos) => {
+    const d = svg('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', ...atributos });
+    d.appendChild(svg('path', { d: trazo }));
+    return d;
+  };
 
-  const boton = el('button', 'ltc-boton', 'Hacé tu pedido');
+  const boton = el('button', 'ltc-boton');
+  boton.append(
+    dibujo('M3 4h18v13H10l-5 4v-4H3zM7 9h10M7 12.500h7', { fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }),
+    'Hacé tu pedido'
+  );
   boton.type = 'button';
   boton.setAttribute('aria-haspopup', 'dialog');
 
@@ -94,15 +118,21 @@
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'Chat de pedidos');
 
+  const botonIcono = (signo, rotulo) => {
+    const b = el('button', 'ltc-icono', signo);
+    b.type = 'button';
+    b.title = rotulo;
+    b.setAttribute('aria-label', rotulo);
+    return b;
+  };
   const cab = el('div', 'ltc-cab');
-  const titulo = el('strong', '', 'Asistente La Trinidad');
-  const tag = el('span', 'ltc-tag', 'NUEVO');
-  const reiniciar = el('button', 'ltc-icono', 'Reiniciar');
-  reiniciar.type = 'button';
-  reiniciar.title = 'Empezar una conversación nueva';
-  const cerrar = el('button', 'ltc-icono', 'Cerrar');
-  cerrar.type = 'button';
-  cab.append(titulo, tag, reiniciar, cerrar);
+  const avatar = el('span', 'ltc-avatar', 'LT');
+  avatar.setAttribute('aria-hidden', 'true');
+  const quien = el('div', 'ltc-quien');
+  quien.append(el('strong', '', 'Frigorífico La Trinidad'), el('span', '', 'Asistente de pedidos'));
+  const reiniciar = botonIcono('↻', 'Empezar una conversación nueva');
+  const cerrar = botonIcono('✕', 'Cerrar el chat');
+  cab.append(avatar, quien, reiniciar, cerrar);
 
   const msgs = el('div', 'ltc-msgs');
   msgs.setAttribute('role', 'log');
@@ -112,34 +142,13 @@
   const form = el('form', 'ltc-form');
   // Varios renglones: los pedidos suelen escribirse un corte debajo del otro.
   const campo = el('textarea');
-  campo.rows = 2;
-  campo.maxLength = 500;
-  campo.placeholder = 'Escribí tu mensaje';
+  campo.rows = 1;
   campo.setAttribute('aria-label', 'Tu mensaje');
-  campo.autocomplete = 'off';
-  const enviar = el('button', '', 'Enviar');
+  const enviar = el('button');
   enviar.type = 'submit';
+  enviar.setAttribute('aria-label', 'Enviar');
+  enviar.appendChild(dibujo('M3 20l18-8L3 4v6l12 2-12 2z', { fill: 'currentColor' }));
   form.append(campo, enviar);
-
-  // Primero los datos: sin nombre y teléfono no se puede tomar un pedido.
-  const datosForm = el('form', 'ltc-datos');
-  datosForm.noValidate = true;
-  const campoDe = (rotulo, tipo, autocompletar, largo) => {
-    const etiqueta = el('label', '', rotulo);
-    const input = el('input');
-    input.type = tipo;
-    input.autocomplete = autocompletar;
-    input.maxLength = largo;
-    etiqueta.appendChild(input);
-    return [etiqueta, input];
-  };
-  const [filaNombre, campoNombre] = campoDe('Tu nombre o el de tu negocio', 'text', 'name', 60);
-  const [filaTelefono, campoTelefono] = campoDe('Teléfono (WhatsApp)', 'tel', 'tel', 25);
-  const error = el('p', 'ltc-error');
-  error.setAttribute('role', 'alert');
-  const empezar = el('button', '', 'Empezar');
-  empezar.type = 'submit';
-  datosForm.append(el('p', '', 'Para tomar tu pedido necesitamos saber quién sos.'), filaNombre, filaTelefono, error, empezar);
 
   const nota = el('div', 'ltc-nota', 'Usamos tus datos solo para tu pedido. ¿Preferís una persona? ');
   const enlace = el('a', '', 'WhatsApp');
@@ -147,11 +156,14 @@
   enlace.target = '_blank';
   enlace.rel = 'noopener';
   nota.appendChild(enlace);
-  panel.append(cab, datosForm, msgs, atajos, form, nota);
+  panel.append(cab, msgs, atajos, form, nota);
   document.body.append(boton, panel);
 
   let ocupado = false;
   let saludado = false;
+  let nombrePendiente = ''; // nombre ya escrito mientras falta el teléfono
+  let pendiente = null; // lo que el cliente quiso hacer antes de dar sus datos
+  let esperandoPedido = false; // eligió "Hacer un pedido" y todavía no lo escribió
 
   const burbuja = (texto, clase) => {
     const m = el('div', `ltc-m ${clase || ''}`.trim());
@@ -165,6 +177,9 @@
       a.style.color = 'inherit';
       m.appendChild(a);
     });
+    if (clase !== 'ltc-esperando') {
+      m.appendChild(el('span', 'ltc-hora', new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false })));
+    }
     msgs.appendChild(m);
     msgs.scrollTop = msgs.scrollHeight;
     return m;
@@ -174,14 +189,24 @@
     ocupado = si;
     campo.disabled = si;
     enviar.disabled = si;
-    atajos.querySelectorAll('button').forEach((b) => { b.disabled = si; });
+    panel.querySelectorAll('.ltc-atajos button,.ltc-lista button').forEach((b) => { b.disabled = si; });
   };
 
-  const mandar = async (texto) => {
+  /** Ajusta la caja de escribir según lo que se está preguntando. */
+  const prepararCampo = () => {
+    const pideDatos = !contacto && !!pendiente && !esperandoPedido;
+    const pideTelefono = pideDatos && !!nombrePendiente;
+    campo.placeholder = pideTelefono ? 'Tu teléfono' : pideDatos ? 'Tu nombre' : esperandoPedido ? 'Tu pedido' : 'Escribí un mensaje';
+    campo.inputMode = pideTelefono ? 'tel' : 'text';
+    campo.autocomplete = pideTelefono ? 'tel' : pideDatos ? 'name' : 'off';
+    campo.maxLength = pideTelefono ? 25 : pideDatos ? 60 : 500;
+  };
+
+  const mandar = async (texto, mostrar = true, callado = false) => {
     const limpio = String(texto || '').trim();
     if (!limpio || ocupado || !contacto) return;
-    burbuja(limpio, 'ltc-yo');
-    const espera = burbuja('Escribiendo…', 'ltc-esperando');
+    if (mostrar) burbuja(limpio, 'ltc-yo');
+    const espera = burbuja('escribiendo…', 'ltc-esperando');
     bloquear(true);
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), ESPERA_MAX_MS);
@@ -197,7 +222,7 @@
       const respuestas = Array.isArray(datos.respuestas) && datos.respuestas.length
         ? datos.respuestas
         : ['No pude responder ahora. Probá de nuevo en un momento.'];
-      respuestas.forEach((t) => burbuja(String(t)));
+      if (!callado) respuestas.forEach((t) => burbuja(String(t)));
     } catch {
       espera.remove();
       burbuja('No me pude conectar. Revisá tu internet y probá de nuevo.');
@@ -209,31 +234,109 @@
     }
   };
 
-  ATAJOS.forEach(([rotulo, texto]) => {
-    const b = el('button', '', rotulo);
-    b.type = 'button';
-    b.addEventListener('click', () => mandar(texto));
-    atajos.appendChild(b);
-  });
+  /** Manda una opción de la lista: primero vuelve al menú, por si quedó algo a medias. */
+  const mandarOpcion = async (numero) => {
+    await mandar('menú', false, true);
+    await mandar(numero, false);
+  };
 
-  /** Muestra el formulario de datos o la conversación. */
-  const mostrarPaso = () => {
-    datosForm.hidden = !!contacto;
-    [msgs, atajos, form].forEach((n) => { n.hidden = !contacto; });
+  /** El pedido ya está escrito: entra al paso de pedido sin repetir la pregunta y lo manda. */
+  const mandarPedido = async (texto) => {
+    await mandar('menú', false, true);
+    await mandar('1', false, true);
+    await mandar(texto, false);
+  };
+
+  /** Antes del primer mensaje al bot, el nombre y el teléfono se preguntan en la conversación. */
+  const pedirDatos = (texto) => {
+    const limpio = String(texto || '').trim();
+    if (!limpio) return;
+    burbuja(limpio, 'ltc-yo');
+    campo.value = '';
+    if (!pendiente) {
+      pendiente = { texto: limpio };
+      burbuja('Dale. Decime tu nombre o el de tu negocio.');
+    } else if (esperandoPedido) {
+      esperandoPedido = false;
+      pendiente.pedido = limpio;
+      burbuja(nombrePendiente
+        ? '¿A qué teléfono (WhatsApp) te contactamos?'
+        : 'Perfecto. Ahora decime tu nombre o el de tu negocio.');
+    } else if (!nombrePendiente) {
+      if (limpio.length < 2) {
+        burbuja('Escribime tu nombre o el de tu negocio.');
+      } else {
+        nombrePendiente = limpio.slice(0, 60);
+        burbuja(`Gracias, ${nombrePendiente}. ¿A qué teléfono (WhatsApp) te contactamos?`);
+      }
+    } else {
+      const nuevo = { nombre: nombrePendiente, telefono: limpio };
+      if (!contactoValido(nuevo)) {
+        burbuja('Ese teléfono no me sirve. Escribilo con característica, por ejemplo 11 1234 5678.');
+      } else {
+        contacto = nuevo;
+        try { localStorage.setItem(CLAVE_CONTACTO, JSON.stringify(contacto)); } catch { /* sin almacenamiento */ }
+        const quiso = pendiente;
+        pendiente = null;
+        prepararCampo();
+        if (quiso.pedido) mandarPedido(quiso.pedido);
+        else if (quiso.opcion) mandarOpcion(quiso.opcion);
+        else mandar(quiso.texto, false);
+        return;
+      }
+    }
+    prepararCampo();
+    campo.focus();
+  };
+
+  const elegir = (numero, rotulo) => {
+    if (ocupado) return;
+    burbuja(rotulo, 'ltc-yo');
+    if (contacto) {
+      mandarOpcion(numero);
+      return;
+    }
+    pendiente = { opcion: numero };
+    esperandoPedido = numero === '1';
+    if (esperandoPedido) burbuja('Escribime los cortes y la cantidad, por ejemplo: 8 carré, 6 pechitos, 30 kg churrasquito.');
+    else if (nombrePendiente) burbuja('¿A qué teléfono (WhatsApp) te contactamos?');
+    else burbuja('Dale. Antes, decime tu nombre o el de tu negocio.');
+    prepararCampo();
+    campo.focus();
+  };
+
+  const escribir = () => (contacto ? mandar(campo.value) : pedirDatos(campo.value));
+
+  /** Mensaje con la lista de opciones para tocar. */
+  const mostrarOpciones = (texto) => {
+    const m = burbuja(texto);
+    const lista = el('div', 'ltc-lista');
+    OPCIONES.forEach(([numero, rotulo]) => {
+      const b = el('button', '', rotulo);
+      b.type = 'button';
+      b.addEventListener('click', () => elegir(numero, rotulo));
+      lista.appendChild(b);
+    });
+    m.appendChild(lista);
+    msgs.scrollTop = msgs.scrollHeight;
+  };
+
+  const verOpciones = el('button', '', 'Ver opciones');
+  verOpciones.type = 'button';
+  verOpciones.addEventListener('click', () => mostrarOpciones('Elegí una opción:'));
+  atajos.appendChild(verOpciones);
+
+  const saludar = () => {
+    saludado = true;
+    prepararCampo();
+    mostrarOpciones('¡Hola! ¿En qué te puedo ayudar?\nSi lo que buscás no está en la lista, preguntame.');
   };
 
   const abrir = () => {
     panel.classList.add('ltc-abierto');
     boton.style.display = 'none';
-    mostrarPaso();
-    if (!contacto) {
-      campoNombre.focus();
-    } else if (!saludado) {
-      saludado = true;
-      mandar('hola');
-    } else {
-      campo.focus();
-    }
+    if (!saludado) saludar();
+    campo.focus();
   };
   const cerrarPanel = () => {
     panel.classList.remove('ltc-abierto');
@@ -244,26 +347,14 @@
   boton.addEventListener('click', abrir);
   cerrar.addEventListener('click', cerrarPanel);
   panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
-  form.addEventListener('submit', (e) => { e.preventDefault(); mandar(campo.value); });
-  // En la compu, Enter envía y Shift+Enter baja de renglón; en el celular Enter baja de renglón.
+  form.addEventListener('submit', (e) => { e.preventDefault(); escribir(); });
+  // En la compu, Enter envía y Shift+Enter baja de renglón; en el celular Enter baja de renglón,
+  // salvo al escribir el nombre o el teléfono.
   campo.addEventListener('keydown', (e) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.isComposing || matchMedia('(pointer: coarse)').matches) return;
+    if (e.key !== 'Enter' || e.isComposing) return;
+    if ((contacto || esperandoPedido) && (e.shiftKey || matchMedia('(pointer: coarse)').matches)) return;
     e.preventDefault();
-    mandar(campo.value);
-  });
-  datosForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    const nuevo = { nombre: campoNombre.value.trim(), telefono: campoTelefono.value.trim() };
-    if (!contactoValido(nuevo)) {
-      error.textContent = 'Escribí tu nombre y un teléfono con característica, por ejemplo 11 1234 5678.';
-      return;
-    }
-    error.textContent = '';
-    contacto = nuevo;
-    try { localStorage.setItem(CLAVE_CONTACTO, JSON.stringify(contacto)); } catch { /* sin almacenamiento */ }
-    mostrarPaso();
-    saludado = true;
-    mandar('hola');
+    escribir();
   });
   reiniciar.addEventListener('click', () => {
     if (ocupado) return;
@@ -271,10 +362,12 @@
     try { localStorage.removeItem(CLAVE); localStorage.removeItem(CLAVE_CONTACTO); } catch { /* sin almacenamiento */ }
     sesion = leerSesion();
     contacto = null;
-    saludado = false;
+    nombrePendiente = '';
+    pendiente = null;
+    esperandoPedido = false;
     msgs.replaceChildren();
-    datosForm.reset();
-    mostrarPaso();
-    campoNombre.focus();
+    campo.value = '';
+    saludar();
+    campo.focus();
   });
 })();
