@@ -45,15 +45,8 @@ const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'p
       <slot />
     </main>
     <Footer />
-    <!-- Chat de prueba del asistente: solo se carga si la dirección termina en ?bot=1 -->
-    <script is:inline>
-      if (new URLSearchParams(location.search).get('bot') === '1') {
-        var s = document.createElement('script');
-        s.src = '/chat.js';
-        s.defer = true;
-        document.body.appendChild(s);
-      }
-    </script>
+    <!-- Chat de pedidos con el asistente -->
+    <script is:inline src="/chat.js" defer></script>
     <script>
       import { initReveal } from '../scripts/reveal';
 
