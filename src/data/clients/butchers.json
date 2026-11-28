@@ -12,5 +12,18 @@
       "https://www.yelp.com/biz/carnicer%C3%ADa-y-granja-rolando-buenos-aires",
       "https://la-boca.licuo.com.ar/empresas/carniceria_rolando-224524"
     ]
+  },
+  {
+    "id": "panero",
+    "name": "Carnicería Panero",
+    "category": "Carnicería, fiambrería y rotisería",
+    "neighborhood": "Olivos",
+    "address": "Gdor. Marcelino Ugarte 1535",
+    "image": "src/assets/clients/butchers/panero.jpg",
+    "description": "Carnicería familiar con local en la calle Ugarte desde 1969, hoy a cargo de la quinta generación de los Panero. Es un clásico de Olivos reconocido por la calidad de sus carnes y la atención personalizada, con cortes preparados a pedido. Suma fiambrería con productos alemanes, embutidos de receta propia y rotisería casera, donde se destaca su matambre cocido.",
+    "sources": [
+      "https://www.instagram.com/carniceriapanero/",
+      "https://www.infogastronomica.com.ar/en-olivos-la-carniceria-que-es-el-templo-del-asado-de-zona-norte-proveen-a-restaurantes-top-y-venden-un-matambre-famoso/"
+    ]
   }
 ]

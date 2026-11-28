@@ -38,5 +38,18 @@
       "https://www.tripadvisor.com/Restaurant_Review-g312741-d19378494-Reviews-Madero_Tango-Buenos_Aires_Capital_Federal_District.html",
       "https://www.yelp.com/biz/madero-tango-buenos-aires"
     ]
+  },
+  {
+    "id": "el-trebol",
+    "name": "El Trébol",
+    "category": "Bodegón, confitería y parrilla",
+    "neighborhood": "San Cristóbal",
+    "address": "Gral. Urquiza 606",
+    "image": "src/assets/clients/restaurants/el-trebol.jpg",
+    "description": "Bodegón de barrio en San Cristóbal, frente al Hospital Ramos Mejía. Funciona como restaurante, confitería y parrilla de lunes a sábado, desde el desayuno hasta la tarde, con platos caseros y porciones abundantes para compartir, como la milanesa a caballo o el bife encebollado con papas españolas. Tiene un ambiente familiar y muy buena valoración del público (4,7/5 en Google).",
+    "sources": [
+      "https://www.instagram.com/eltrebol_sancristobal/",
+      "https://www.google.com/maps/search/El+Tr%C3%A9bol+General+Urquiza+606+CABA"
+    ]
   }
 ]
