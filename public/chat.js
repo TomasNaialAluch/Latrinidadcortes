@@ -83,6 +83,17 @@
     .ltc-fila{display:flex;justify-content:space-between;gap:12px;padding:7px 8px;border-bottom:1px solid #eeece6}
     .ltc-fila b{white-space:nowrap}
     .ltc-vacio{padding:10px 8px;color:#4a5a60}
+    .ltc-giro{flex:none;width:16px;height:16px;border:2px solid #d8d5cd;border-top-color:#202325;border-radius:50%;animation:ltc-girar .7s linear infinite}
+    .ltc-cargando{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:14px;font-weight:800}
+    .ltc-hueso{border-radius:4px;background:linear-gradient(100deg,#eae7e0 35%,#f7f5f1 50%,#eae7e0 65%) 0 0/300% 100%;animation:ltc-brillo 1.3s ease-in-out infinite}
+    .ltc-hueso-buscar{height:37px;border-radius:18px}
+    .ltc-hueso-filtros{display:flex;gap:6px;padding:8px 0}
+    .ltc-hueso-filtros i{width:70px;height:27px;border-radius:999px}
+    .ltc-hueso-fila{display:flex;justify-content:space-between;padding:11px 8px;border-bottom:1px solid #eeece6}
+    .ltc-hueso-fila i{height:12px}
+    @keyframes ltc-girar{to{transform:rotate(360deg)}}
+    @keyframes ltc-brillo{0%{background-position:100% 0}100%{background-position:0 0}}
+    @media (prefers-reduced-motion:reduce){.ltc-giro{animation-duration:2s}.ltc-hueso{animation:none}}
     .ltc-atajos{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;flex:none}
     .ltc-atajos button{flex:none;border:0;border-radius:999px;background:#fff;color:#202325;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:7px 13px;font:600 13px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
     .ltc-atajos button:hover{background:#d3e2e7}
@@ -263,11 +274,43 @@
     msgs.scrollTop += m.getBoundingClientRect().top - msgs.getBoundingClientRect().top - 8;
   };
 
-  const mandar = async (texto, mostrar = true, callado = false) => {
+  const pideLista = (texto) => /^(3|precios?|ver (los )?precios|lista de precios)$/i.test(String(texto).trim());
+
+  /** Esqueleto con la forma de la lista de precios, mientras llega. */
+  const esqueletoPrecios = () => {
+    const m = el('div', 'ltc-m ltc-precios');
+    m.setAttribute('role', 'status');
+    const titulo = el('p', 'ltc-cargando');
+    const giro = el('span', 'ltc-giro');
+    giro.setAttribute('aria-hidden', 'true');
+    titulo.append(giro, 'Cargando precios…');
+    const hueso = (clase, ancho) => {
+      const i = el('i', `ltc-hueso ${clase || ''}`.trim());
+      i.style.display = 'block';
+      if (ancho) i.style.width = ancho;
+      i.setAttribute('aria-hidden', 'true');
+      return i;
+    };
+    const filtros = el('div', 'ltc-hueso-filtros');
+    filtros.append(hueso(), hueso(), hueso(), hueso());
+    m.append(titulo, hueso('ltc-hueso-buscar'), filtros);
+    ['38%', '55%', '30%', '48%', '42%', '33%'].forEach((ancho) => {
+      const fila = el('div', 'ltc-hueso-fila');
+      fila.append(hueso('', ancho), hueso('', '18%'));
+      m.appendChild(fila);
+    });
+    msgs.appendChild(m);
+    msgs.scrollTop = msgs.scrollHeight;
+    return m;
+  };
+
+  const indicador = (texto) => (pideLista(texto) ? esqueletoPrecios() : burbuja('escribiendo…', 'ltc-esperando'));
+
+  const mandar = async (texto, mostrar = true, callado = false, esperaPrevia = null) => {
     const limpio = String(texto || '').trim();
     if (!limpio || ocupado) return;
     if (mostrar) burbuja(limpio, 'ltc-yo');
-    const espera = burbuja('escribiendo…', 'ltc-esperando');
+    const espera = esperaPrevia || indicador(limpio);
     bloquear(true);
     const control = new AbortController();
     const reloj = setTimeout(() => control.abort(), ESPERA_MAX_MS);
@@ -279,7 +322,7 @@
         signal: control.signal,
       });
       const datos = await r.json().catch(() => ({}));
-      espera.remove();
+      if (!callado) espera.remove();
       if (datos.necesitaDatos) {
         pendiente = limpio;
         burbuja(nombrePendiente
@@ -308,8 +351,9 @@
 
   /** Manda una opción de la lista: primero vuelve al menú, por si quedó algo a medias. */
   const mandarOpcion = async (numero) => {
-    await mandar('menú', false, true);
-    await mandar(numero, false);
+    const espera = indicador(numero);
+    await mandar('menú', false, true, espera);
+    await mandar(numero, false, false, espera);
   };
 
   /** Los datos se piden recién cuando hacen falta, dentro de la conversación. */
@@ -358,8 +402,9 @@
     burbuja(`Precio de ${producto}`, 'ltc-yo');
     pendiente = null;
     prepararCampo();
-    await mandar('menú', false, true);
-    await mandar(`precio de ${producto}`, false);
+    const espera = indicador(producto);
+    await mandar('menú', false, true, espera);
+    await mandar(`precio de ${producto}`, false, false, espera);
   };
 
   const escribir = () => (pendiente ? pedirDatos(campo.value) : mandar(campo.value));
