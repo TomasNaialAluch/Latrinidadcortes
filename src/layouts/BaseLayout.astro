@@ -5,12 +5,15 @@ import Header from '../components/layout/Header.astro';
 import Footer from '../components/layout/Footer.astro';
 import { getImage } from 'astro:assets';
 import iconSource from '../assets/logos/logo-flag.png';
+import listaProductos from '../data/products.json';
 
 const {
   title = 'Frigorífico "La Trinidad" · Carnicería en Buenos Aires',
   description = 'Cortes y chacinados de cerdo. José E. Rodó 6341, CABA. Lunes a sábado de 4 a 12 hs. Pedidos por WhatsApp.',
 } = Astro.props;
 const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'png' });
+// "Bondiola de Cerdo" → "Bondiola"; "Patita / Manito de Cerdo" → "Patita".
+const productos = listaProductos.map((p) => p.name.replace(/ de cerdo$/i, '').split(' / ')[0]);
 ---
 <!doctype html>
 <html lang="es">
@@ -45,7 +48,10 @@ const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'p
       <slot />
     </main>
     <Footer />
-    <!-- Chat de pedidos con el asistente -->
+    <!-- Chat de pedidos con el asistente. Los productos son los que sugiere mientras se escribe. -->
+    <script is:inline define:vars={{ productos }}>
+      window.LT_PRODUCTOS = productos;
+    </script>
     <script is:inline src="/chat.js" defer></script>
     <script>
       import { initReveal } from '../scripts/reveal';

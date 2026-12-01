@@ -98,6 +98,9 @@
     .ltc-atajos{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;flex:none}
     .ltc-atajos button{flex:none;border:0;border-radius:999px;background:#fff;color:#202325;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:7px 13px;font:600 13px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
     .ltc-atajos button:hover{background:#d3e2e7}
+    .ltc-sugerencias{display:flex;flex-direction:column;flex:none;max-height:190px;overflow-y:auto;margin:0 10px 2px;background:#fff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+    .ltc-sugerencias button{flex:none;border:0;border-bottom:1px solid #eeece6;background:transparent;color:#202325;padding:11px 16px;text-align:left;font:600 15px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
+    .ltc-sugerencias button:hover,.ltc-sugerencias button[aria-selected="true"]{background:#d3e2e7}
     .ltc-form{display:flex;align-items:flex-end;gap:8px;padding:4px 10px 8px}
     .ltc-form textarea{flex:1;min-width:0;height:46px;max-height:120px;resize:none;border:0;border-radius:23px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.16);padding:12px 16px;font:16px/1.35 Archivo,system-ui,sans-serif;color:#202325}
     .ltc-form button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:#202325;color:#fbfaf7;display:flex;align-items:center;justify-content:center;cursor:pointer}
@@ -179,8 +182,104 @@
   enlace.target = '_blank';
   enlace.rel = 'noopener';
   nota.appendChild(enlace);
-  panel.append(cab, msgs, atajos, form, nota);
+  const sugerencias = el('div', 'ltc-sugerencias');
+  sugerencias.setAttribute('role', 'listbox');
+  sugerencias.setAttribute('aria-label', 'Productos');
+  sugerencias.hidden = true;
+  panel.append(cab, msgs, atajos, sugerencias, form, nota);
   document.body.append(boton, panel);
+
+  // ── Lista de productos mientras se escribe, como las etiquetas en una red social ──
+  // Los nombres los pone la página (BaseLayout.astro) desde su lista de productos.
+  const PRODUCTOS = Array.isArray(window.LT_PRODUCTOS) ? window.LT_PRODUCTOS : [];
+  const OTRAS_FORMAS = { pecho: 'pechito', karre: 'carre', churrasco: 'churrasquito', manito: 'patita' };
+  const sinTildes = (t) => String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  let marcada = -1; // la elegida con las flechas; -1: Enter envía el mensaje
+  let desde = 0; // dónde empieza en el texto lo que se va a reemplazar
+
+  const ocultarSugerencias = () => {
+    sugerencias.hidden = true;
+    sugerencias.replaceChildren();
+    marcada = -1;
+  };
+
+  /** Productos que empiezan como `escrito` (el nombre entero o alguna de sus palabras). */
+  const parecidos = (escrito) => {
+    const base = sinTildes(escrito);
+    if (base.length < 2) return [];
+    const singular = base.replace(/s$/, '');
+    const formas = [base, singular, OTRAS_FORMAS[singular]].filter(Boolean);
+    return PRODUCTOS.filter((nombre) => {
+      const n = sinTildes(nombre);
+      return formas.some((f) => n.startsWith(f) || n.split(' ').some((p) => p.startsWith(f)));
+    });
+  };
+
+  const elegirProducto = (nombre) => {
+    const resto = campo.value.slice(campo.selectionStart).replace(/^\S*\s*/, '');
+    const antes = `${campo.value.slice(0, desde)}${nombre} `;
+    campo.value = antes + resto;
+    campo.setSelectionRange(antes.length, antes.length);
+    ocultarSugerencias();
+    campo.focus();
+  };
+
+  const sugerir = () => {
+    // Al pedir el nombre o el teléfono no se sugiere nada.
+    if (pendiente || !PRODUCTOS.length) { ocultarSugerencias(); return; }
+    const antes = campo.value.slice(0, campo.selectionStart);
+    const letras = '[a-záéíóúüñ]+';
+    // Primero las dos últimas palabras ("chorizo bo") y, si no coinciden, la última.
+    const intentos = [new RegExp(`${letras} ${letras}$`, 'i'), new RegExp(`${letras}$`, 'i')];
+    let hallados = [];
+    let escrito = '';
+    for (const forma of intentos) {
+      escrito = forma.exec(antes)?.[0] || '';
+      hallados = parecidos(escrito);
+      if (hallados.length) break;
+    }
+    // Si ya está escrito entero y no hay otra opción, no estorba.
+    if (!hallados.length || (hallados.length === 1 && sinTildes(hallados[0]) === sinTildes(escrito))) {
+      ocultarSugerencias();
+      return;
+    }
+    desde = antes.length - escrito.length;
+    marcada = -1;
+    sugerencias.replaceChildren(...hallados.slice(0, 6).map((nombre) => {
+      const b = el('button', '', nombre);
+      b.type = 'button';
+      b.setAttribute('role', 'option');
+      b.setAttribute('aria-selected', 'false');
+      // Sin esto, tocar la opción cierra el teclado del celular.
+      b.addEventListener('pointerdown', (e) => e.preventDefault());
+      b.addEventListener('click', () => elegirProducto(nombre));
+      return b;
+    }));
+    sugerencias.hidden = false;
+  };
+
+  /** Flechas, Enter, Tab y Escape sobre la lista. true si la tecla era para la lista. */
+  const teclaEnSugerencias = (e) => {
+    if (sugerencias.hidden) return false;
+    const opciones = [...sugerencias.children];
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      const paso = e.key === 'ArrowDown' ? 1 : -1;
+      marcada = marcada < 0 && paso < 0 ? opciones.length - 1 : (marcada + paso + opciones.length) % opciones.length;
+      opciones.forEach((b, i) => b.setAttribute('aria-selected', String(i === marcada)));
+    } else if (e.key === 'Tab' || (e.key === 'Enter' && marcada >= 0)) {
+      elegirProducto(opciones[Math.max(marcada, 0)].textContent);
+    } else if (e.key === 'Escape') {
+      e.stopPropagation();
+      ocultarSugerencias();
+    } else {
+      return false;
+    }
+    e.preventDefault();
+    return true;
+  };
+  campo.addEventListener('input', sugerir);
+  campo.addEventListener('click', sugerir);
+  campo.addEventListener('blur', ocultarSugerencias);
 
   let ocupado = false;
   let saludado = false;
@@ -435,7 +534,10 @@
     await mandar(`precio de ${producto}`, false, false, espera);
   };
 
-  const escribir = () => (pendiente ? pedirDatos(campo.value) : mandar(campo.value));
+  const escribir = () => {
+    ocultarSugerencias();
+    return pendiente ? pedirDatos(campo.value) : mandar(campo.value);
+  };
 
   /** Mensaje con la lista de opciones para tocar. */
   const mostrarOpciones = (texto) => {
@@ -489,6 +591,7 @@
   // En la compu, Enter envía y Shift+Enter baja de renglón; en el celular Enter baja de renglón,
   // salvo al escribir el nombre o el teléfono.
   campo.addEventListener('keydown', (e) => {
+    if (!e.isComposing && teclaEnSugerencias(e)) return;
     if (e.key !== 'Enter' || e.isComposing) return;
     if (!pendiente && (e.shiftKey || matchMedia('(pointer: coarse)').matches)) return;
     e.preventDefault();
@@ -503,6 +606,7 @@
     nombrePendiente = '';
     pendiente = null;
     msgs.replaceChildren();
+    ocultarSugerencias();
     campo.value = '';
     saludar();
     campo.focus();
