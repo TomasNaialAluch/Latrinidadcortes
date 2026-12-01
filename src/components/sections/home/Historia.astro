@@ -1,0 +1,691 @@
+---
+// La historia de la familia contada como un video: escenas dibujadas y fotos, animadas con GSAP.
+// Textos y duraciones: src/data/historia.json. Música: public/trayectoria/musica.m4a.
+import { getImage } from 'astro:assets';
+import escenas from '../../../data/historia.json';
+import retrato from '../../../assets/trayectoria/retrato.jpg';
+import camion from '../../../assets/trayectoria/camion-anglo.jpg';
+import mostrador from '../../../assets/trayectoria/mostrador.jpg';
+import rosita from '../../../assets/trayectoria/rosita.jpg';
+import frente from '../../../assets/home/frente.jpg';
+
+const foto = async (src: ImageMetadata, width: number) =>
+  (await getImage({ src, width: Math.min(width, src.width), format: 'webp' })).src;
+
+const fotos = {
+  retrato: await foto(retrato, 700),
+  camion: await foto(camion, 1351),
+  mostrador: await foto(mostrador, 760),
+  rosita: await foto(rosita, 720),
+  frente: await foto(frente, 1087),
+};
+
+/** Movimiento de un elemento: desde dónde entra, a los cuántos segundos y cuánto tarda. */
+const mover = (desde: Record<string, number | string>, en = 0, dur = 1.2, ease = 'power2.out') => ({
+  'data-desde': JSON.stringify(desde),
+  'data-en': en,
+  'data-dur': dur,
+  'data-ease': ease,
+});
+/** Movimiento hacia un estado final (por ejemplo, el portón que se abre). */
+const llevar = (hacia: Record<string, number | string>, en = 0, dur = 1.2, ease = 'power2.inOut') => ({
+  'data-hacia': JSON.stringify(hacia),
+  'data-en': en,
+  'data-dur': dur,
+  'data-ease': ease,
+});
+/** Mención especial: [x, y, tamaño, giro] de cada rosa y [x, desfase, duración] de cada pétalo. */
+const rosas = [
+  [210, 110, 1.15, -15], [590, 105, 1.05, 20], [205, 505, 1.25, 10], [598, 500, 1.2, -25],
+  [110, 205, 0.95, 30], [690, 215, 1, -10], [190, 300, 0.7, 0], [612, 310, 0.75, 40],
+  [80, 380, 1.1, -30], [722, 400, 1.05, 15], [75, 75, 0.85, 12], [728, 70, 0.9, -20],
+  [120, 540, 0.8, 45], [682, 545, 0.85, -35], [45, 280, 0.6, 5], [755, 300, 0.6, -5],
+  [160, 40, 0.55, 25], [645, 35, 0.55, -25],
+];
+const petalos = [
+  [40, 0.5, 6], [130, 3.1, 7.5], [175, 5.2, 6.5], [260, 1.7, 8], [330, 4.4, 7], [470, 2.3, 7.5],
+  [545, 0.9, 6.5], [630, 3.8, 8], [700, 5.9, 7], [765, 2.8, 6], [90, 4.9, 8.5], [610, 6.3, 7],
+];
+const total = escenas.reduce((suma, e) => suma + e.dur, 0);
+---
+
+<dialog class="historia" id="historia" aria-labelledby="historia-titulo">
+  <div class="historia__caja">
+    <header class="historia__cab">
+      <h2 id="historia-titulo">Nuestra historia</h2>
+      <button type="button" data-cerrar aria-label="Cerrar">✕</button>
+    </header>
+
+    <svg class="historia__escenario" viewBox="0 0 800 600" role="img" aria-label="Animación sobre la historia de la familia">
+      <defs>
+        <g id="h-persona">
+          <circle cx="0" cy="-104" r="17" />
+          <path d="M-22 -82 Q0 -92 22 -82 L28 -20 H14 L12 40 H3 L0 -8 L-3 40 H-12 L-14 -20 H-28 Z" />
+        </g>
+        <g id="h-mujer">
+          <circle cx="0" cy="-102" r="16" />
+          <path d="M-14 -82 Q0 -90 14 -82 L34 20 H10 L8 40 H2 L0 20 L-2 40 H-8 L-10 20 H-34 Z" />
+        </g>
+        <g id="h-valija">
+          <rect x="-20" y="-28" width="40" height="28" rx="3" />
+          <path d="M-8 -28 v-7 h16 v7" fill="none" stroke="currentColor" stroke-width="4" />
+        </g>
+        <g id="h-caballo">
+          <path d="M-60 -70 Q-20 -86 30 -72 L52 -112 L66 -120 L70 -108 L90 -96 L84 -84 L64 -90 L52 -56 Q48 -42 36 -40 L40 20 H31 L22 -34 L-30 -34 L-34 20 H-43 L-46 -36 Q-62 -42 -64 -54 Q-82 -48 -84 -20 Q-90 -62 -60 -70 Z" />
+        </g>
+        <g id="h-rueda">
+          <circle r="34" fill="none" stroke="currentColor" stroke-width="7" />
+          <path d="M-31 0H31M0 -31V31M-22 -22L22 22M-22 22L22 -22" stroke="currentColor" stroke-width="3" />
+        </g>
+        <g id="h-media-res">
+          <path d="M0 0v18" stroke="#3b2f27" stroke-width="3" />
+          <path d="M-14 18 Q18 14 20 46 Q24 80 4 112 Q-6 124 -10 108 Q-4 84 -18 66 Q-28 34 -14 18 Z" fill="#9c4a3c" />
+          <path d="M-6 34 Q8 40 8 60 M-8 52 Q2 58 2 76" stroke="#ead9c3" stroke-width="4" fill="none" />
+        </g>
+        <g id="h-rosa">
+          <path d="M-8 18 Q-52 10 -56 42 Q-22 52 -8 18 Z M10 18 Q50 14 52 46 Q20 54 10 18 Z" fill="#6f8f5e" />
+          <circle r="32" fill="#a8323e" />
+          <path d="M-30 -6 Q-22 -34 6 -31 Q-14 -18 -16 4 Z M30 8 Q22 34 -6 31 Q16 18 17 -4 Z" fill="#c4485a" />
+          <circle r="20" fill="#8f2634" />
+          <path d="M-13 2 Q-12 -15 5 -13 Q17 -9 12 5 Q6 16 -5 10 Q-10 2 -1 -3 Q7 -5 5 3" fill="none" stroke="#e58a95" stroke-width="3.5" stroke-linecap="round" />
+        </g>
+        <path id="h-petalo" d="M0 -10 Q13 -6 8 7 Q0 14 -8 7 Q-13 -6 0 -10 Z" />
+        <g id="h-barco">
+          <path d="M-190 0 H190 L150 62 H-150 Z" fill="#3b2f27" />
+          <path d="M-188 4 H188" stroke="#9c4a3c" stroke-width="8" />
+          <rect x="-110" y="-46" width="200" height="46" fill="#f4ead8" />
+          <g fill="#3b2f27"><circle cx="-80" cy="-24" r="7" /><circle cx="-45" cy="-24" r="7" /><circle cx="-10" cy="-24" r="7" /><circle cx="25" cy="-24" r="7" /><circle cx="60" cy="-24" r="7" /></g>
+          <rect x="-60" y="-104" width="34" height="58" fill="#9c4a3c" />
+          <rect x="10" y="-104" width="34" height="58" fill="#9c4a3c" />
+          <path d="M-140 0 V-130 M130 0 V-130" stroke="#3b2f27" stroke-width="5" />
+        </g>
+      </defs>
+
+      <!-- 1. Título -->
+      <g data-escena="titulo">
+        <rect width="800" height="600" fill="#202325" />
+        <g {...mover({ scale: 0.6, opacity: 0, transformOrigin: '50% 50%' }, 0.2, 1.4)}>
+          <path d="M400 110 L520 300 H280 Z" fill="none" stroke="#a9b6ba" stroke-width="6" />
+        </g>
+        <g {...mover({ y: 40, opacity: 0 }, 0.9)}>
+          <text x="400" y="390" class="t-grande">LA TRINIDAD</text>
+        </g>
+        <g {...mover({ opacity: 0 }, 1.8)}>
+          <text x="400" y="445" class="t-chico">Una familia en la carne</text>
+        </g>
+      </g>
+
+      <!-- 2. El viaje -->
+      <g data-escena="viaje">
+        <rect width="800" height="600" fill="#e9d6b4" />
+        <g {...mover({ y: 120 }, 0, 8, 'none')}><circle cx="640" cy="150" r="56" fill="#d98f4e" /></g>
+        <path d="M0 330 Q60 270 110 300 V250 Q135 205 160 250 V300 H190 V220 L200 190 L210 220 V330 Z" fill="#b79a74" {...mover({ x: 0, opacity: 1 }, 0, 1)} />
+        <rect y="390" width="800" height="210" fill="#5d7780" />
+        <g {...mover({ x: -330 }, 0, 8, 'sine.inOut')}>
+          <g class="flota">
+            <g transform="translate(460 390)"><use href="#h-barco" /></g>
+          </g>
+        </g>
+        <g class="olas" fill="none" stroke="#a9c0c6" stroke-width="5">
+          <path d="M-80 440 q40 -18 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+          <path d="M-60 500 q40 -18 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+          <path d="M-100 560 q40 -18 80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0 t80 0" />
+        </g>
+      </g>
+
+      <!-- 3. El puerto -->
+      <g data-escena="puerto">
+        <rect width="800" height="600" fill="#cfd8d6" />
+        <g fill="#8d9a9a" {...mover({ y: 60, opacity: 0 }, 0.2, 1.5)}>
+          <path d="M40 360V230h60v130zM110 360V180h50v180zM175 360V260h80v100zM560 360V210h46v150zM618 360V150l20-30 20 30v210zM675 360V250h90v110z" />
+        </g>
+        <path d="M300 360 V120 H470 M300 150 L350 120 M440 120 V200" stroke="#3b2f27" stroke-width="9" fill="none" />
+        <g {...mover({ y: -70 }, 0.5, 4, 'sine.inOut')}><rect x="418" y="200" width="46" height="36" fill="#9c4a3c" /></g>
+        <rect y="360" width="800" height="90" fill="#5d7780" />
+        <g {...mover({ x: 520 }, 0, 3.5)}><g transform="translate(580 360) scale(0.8)"><use href="#h-barco" /></g></g>
+        <rect y="440" width="800" height="160" fill="#a68b69" />
+        <path d="M0 440h800" stroke="#3b2f27" stroke-width="8" />
+        <g fill="#2c2521" color="#2c2521">
+          <g {...mover({ x: 520, opacity: 0 }, 2.4, 3.2)}><g transform="translate(190 540)"><use href="#h-persona" /><g transform="translate(38 14)"><use href="#h-valija" /></g></g></g>
+          <g {...mover({ x: 520, opacity: 0 }, 2.9, 3.2)}><g transform="translate(300 540)"><use href="#h-mujer" /></g></g>
+          <g {...mover({ x: 520, opacity: 0 }, 3.4, 3.2)}><g transform="translate(375 545) scale(0.65)"><use href="#h-persona" /><g transform="translate(-40 40)"><use href="#h-valija" /></g></g></g>
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 5.2, 0.7, 'back.out(1.7)')}>
+          <rect x="520" y="480" width="240" height="56" fill="#f4ead8" stroke="#3b2f27" stroke-width="4" />
+          <text x="640" y="517" class="t-cartel">BUENOS AIRES</text>
+        </g>
+      </g>
+
+      <!-- 4. El registro -->
+      <g data-escena="registro">
+        <rect width="800" height="600" fill="#d9c6a5" />
+        <g fill="#f4ead8" stroke="#3b2f27" stroke-width="6">
+          <path d="M80 240V110q50-60 100 0v130zM620 240V110q50-60 100 0v130z" />
+        </g>
+        <rect y="470" width="800" height="130" fill="#8f7355" />
+        <g fill="#2c2521" color="#2c2521">
+          <g {...mover({ x: -160, opacity: 0 }, 0.2, 1.6)}><g transform="translate(250 460) scale(1.35)"><use href="#h-persona" /></g></g>
+          <g {...mover({ x: -200, opacity: 0 }, 0.6, 1.8)}><g transform="translate(140 465) scale(1.25)"><use href="#h-mujer" /></g></g>
+          <g {...mover({ x: -240, opacity: 0 }, 1, 2)}><g transform="translate(55 470)"><use href="#h-persona" /></g></g>
+        </g>
+        <g transform="translate(590 390) scale(1.35)" fill="#4a5a60"><use href="#h-persona" /></g>
+        <rect x="360" y="350" width="360" height="160" fill="#5a4535" />
+        <rect x="345" y="335" width="390" height="22" fill="#3b2f27" />
+        <path d="M400 335 L412 292 Q450 282 480 298 Q510 282 548 292 L560 335 Z" fill="#f4ead8" stroke="#3b2f27" stroke-width="3" />
+        <g stroke="#3b2f27" stroke-width="3" fill="none">
+          <path pathLength="1" class="trazo" d="M422 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 2.4, 1.2, 'none')} />
+          <path pathLength="1" class="trazo" d="M420 319q10-7 18 0t20 0" {...mover({ strokeDashoffset: 1 }, 3.8, 1.2, 'none')} />
+          <path pathLength="1" class="trazo" d="M492 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 5.2, 1.2, 'none')} />
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '100% 100%' }, 2, 0.6, 'back.out(1.7)')}>
+          <path d="M410 110h150v76h-26l16 34-46-34h-94z" fill="#fff" />
+          <text x="485" y="160" class="t-globo">¿Nombre?</text>
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '0% 100%' }, 3.8, 0.6, 'back.out(1.7)')}>
+          <path d="M190 150h110v72h-62l-6 36-22-36h-20z" fill="#fff" />
+          <text x="245" y="200" class="t-pregunta">؟ ?</text>
+        </g>
+      </g>
+
+      <!-- 5. El oficio -->
+      <g data-escena="oficio">
+        <rect width="800" height="600" fill="#e8e0cf" />
+        <path d="M0 150H800M0 230H800M0 310H800M100 70V390M250 70V390M400 70V390M550 70V390M700 70V390" stroke="#d2c7b0" stroke-width="3" />
+        <rect x="60" y="70" width="680" height="12" fill="#3b2f27" />
+        <g class="hamaca"><g transform="translate(130 80)"><use href="#h-media-res" /></g></g>
+        <g class="hamaca hamaca--2"><g transform="translate(200 80)"><use href="#h-media-res" /></g></g>
+        <g class="hamaca"><g transform="translate(670 80)"><use href="#h-media-res" /></g></g>
+        <rect y="480" width="800" height="120" fill="#8f7355" />
+        <g transform="translate(300 400) scale(1.5)" fill="#2c2521"><use href="#h-persona" /></g>
+        <g transform="translate(520 400) scale(1.5)" fill="#4a5a60"><use href="#h-persona" /></g>
+        <rect x="180" y="390" width="460" height="130" fill="#b98a5a" />
+        <rect x="165" y="376" width="490" height="20" fill="#7a5636" />
+        <ellipse cx="410" cy="368" rx="55" ry="14" fill="#9c4a3c" />
+        <g class="corte"><path d="M468 322 h52 v26 h-52 z M520 330 h28 v9 h-28 z" fill="#5b656a" /></g>
+        <g {...mover({ scale: 0, transformOrigin: '100% 100%' }, 1.6, 0.6, 'back.out(1.7)')}>
+          <path d="M440 120h170v78h-70l-14 36-12-36h-74z" fill="#fff" />
+          <text x="525" y="170" class="t-globo">Así, mirá</text>
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '0% 100%' }, 4, 0.6, 'back.out(1.7)')}>
+          <path d="M240 130h100v72h-52l-4 34-24-34h-20z" fill="#fff" />
+          <text x="290" y="180" class="t-pregunta">?</text>
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 6.4, 0.7, 'back.out(2)')}>
+          <circle cx="290" cy="165" r="44" fill="#4f7a52" />
+          <path d="M268 166l16 16 30-34" stroke="#fff" stroke-width="10" fill="none" />
+        </g>
+      </g>
+
+      <!-- 6. Gaspar -->
+      <g data-escena="retrato">
+        <rect width="800" height="600" fill="#2c2521" />
+        <g {...mover({ scale: 0.82, rotation: -5, opacity: 0, transformOrigin: '50% 50%' }, 0, 1.6)}>
+          <rect x="225" y="25" width="350" height="550" fill="#f4ead8" />
+          <image href={fotos.retrato} x="240" y="40" width="320" height="520" preserveAspectRatio="xMidYMid slice" />
+        </g>
+      </g>
+
+      <!-- 7. Reparto a caballo -->
+      <g data-escena="caballo">
+        <rect width="800" height="600" fill="#e6cfa8" />
+        <g {...mover({ x: 260 }, 0, 8, 'none')} fill="#bd9d77">
+          <path d="M-260 390V250h120v140zM-120 390V210h110v180zM20 390V260h140v130zM190 390V230h90v160zM310 390V270h150v120zM490 390V220h110v170zM630 390V255h150v135z" />
+        </g>
+        <rect y="390" width="800" height="210" fill="#8f7355" />
+        <path class="camino" d="M0 530H800" stroke="#c9ad87" stroke-width="8" stroke-dasharray="40 40" />
+        <g {...mover({ x: -620 }, 0, 6.5, 'power1.out')}>
+          <g class="trote" fill="#2c2521" color="#2c2521">
+            <g transform="translate(560 465) scale(1.15)"><use href="#h-caballo" /></g>
+            <path d="M390 430 L505 405" stroke="#3b2f27" stroke-width="6" />
+            <rect x="190" y="370" width="200" height="85" fill="#7a5636" />
+            <path d="M190 392h200M190 420h200" stroke="#3b2f27" stroke-width="4" />
+            <g transform="translate(245 372) scale(0.75)"><use href="#h-media-res" /></g>
+            <g transform="translate(345 380) scale(0.95)"><use href="#h-persona" /></g>
+          </g>
+          <g color="#2c2521"><g transform="translate(245 476)"><g class="gira"><use href="#h-rueda" /></g></g><g transform="translate(355 476)"><g class="gira"><use href="#h-rueda" /></g></g></g>
+        </g>
+      </g>
+
+      <!-- 8. El camión -->
+      <g data-escena="camion">
+        <rect width="800" height="600" fill="#2c2521" />
+        <g {...mover({ scale: 1.25, transformOrigin: '50% 50%' }, 0, 7, 'sine.out')}>
+          <image href={fotos.camion} x="20" y="85" width="760" height="430" preserveAspectRatio="xMidYMid meet" />
+        </g>
+      </g>
+
+      <!-- 9. El portón -->
+      <g data-escena="porton">
+        <rect width="800" height="600" fill="#cfe0e4" />
+        <g {...llevar({ scale: 1.45, svgOrigin: '270 410' }, 3.2, 3.8, 'sine.inOut')}>
+          <rect x="-200" y="150" width="1200" height="350" fill="#e9dfcb" />
+          <rect x="-200" y="150" width="1200" height="14" fill="#a68b69" />
+          <!-- Lo que se ve al abrir: la entrada larga, las casas y el fondo -->
+          <g>
+            <rect x="130" y="210" width="280" height="290" fill="#dcebee" />
+            <rect x="130" y="350" width="280" height="150" fill="#a9906c" />
+            <path d="M175 500 L248 352 H292 L365 500 Z" fill="#cbb38d" />
+            <g fill="#c58a63" stroke="#3b2f27" stroke-width="3">
+              <path d="M410 300 L360 318 V440 L410 482 Z" />
+              <path d="M352 320 L322 330 V396 L352 421 Z" />
+              <path d="M316 332 L298 338 V376 L316 391 Z" />
+            </g>
+            <rect x="222" y="312" width="72" height="40" fill="#7a5636" />
+            <path d="M214 316 L258 292 L302 316 Z" fill="#3b2f27" />
+            <g transform="translate(262 346) scale(0.28)" fill="#2c2521"><use href="#h-caballo" /></g>
+          </g>
+          <!-- Las dos hojas del portón -->
+          <g {...llevar({ scaleX: 0.1, transformOrigin: '0% 50%' }, 1.2, 2.2)}>
+            <rect x="130" y="210" width="140" height="290" fill="#6d7b80" stroke="#3b2f27" stroke-width="4" />
+            <path d="M158 214V496M186 214V496M214 214V496M242 214V496M132 250H268M132 460H268" stroke="#4a5a60" stroke-width="4" />
+            <circle cx="254" cy="360" r="6" fill="#202325" />
+          </g>
+          <g {...llevar({ scaleX: 0.1, transformOrigin: '100% 50%' }, 1.2, 2.2)}>
+            <rect x="270" y="210" width="140" height="290" fill="#6d7b80" stroke="#3b2f27" stroke-width="4" />
+            <path d="M298 214V496M326 214V496M354 214V496M382 214V496M272 250H408M272 460H408" stroke="#4a5a60" stroke-width="4" />
+            <circle cx="286" cy="360" r="6" fill="#202325" />
+          </g>
+          <path d="M122 500V202H418V500" fill="none" stroke="#7a5636" stroke-width="16" />
+          <!-- Mural -->
+          <g opacity="0.85">
+            <path d="M520 460 Q500 330 585 300 Q650 340 625 460 Z" fill="#b5534a" />
+            <circle cx="665" cy="285" r="46" fill="#d98f4e" />
+            <path d="M630 470 Q690 340 765 380 L755 470 Z" fill="#7d9a8a" />
+            <path d="M525 250 h52 v40 h-52z" fill="#a9b6ba" />
+          </g>
+          <rect x="-200" y="500" width="1200" height="200" fill="#9b968c" />
+          <path d="M-200 530H1000M90 500L60 600M250 500L240 600M430 500L450 600M610 500L650 600" stroke="#7f7a71" stroke-width="3" />
+          <!-- El árbol de la vereda -->
+          <path d="M486 545 Q505 420 482 300 L440 205 L462 198 L500 270 L505 150 L528 150 L525 262 L575 190 L594 204 L532 305 Q522 430 548 545 Z" fill="#5a4535" />
+          <g class="hamaca" fill="#6f8f5e">
+            <circle cx="440" cy="150" r="58" /><circle cx="520" cy="105" r="72" /><circle cx="605" cy="155" r="56" />
+          </g>
+        </g>
+        <g {...mover({ y: 30, opacity: 0 }, 0.5)}>
+          <rect x="250" y="528" width="300" height="52" fill="#202325" />
+          <text x="400" y="564" class="t-chico">Barrio de Mataderos</text>
+        </g>
+      </g>
+
+      <!-- 10. Plano de la casa -->
+      <g data-escena="patio">
+        <rect width="800" height="600" fill="#efe3c8" />
+        <path pathLength="1" class="trazo" d="M180 560 V40 H620 V560 H400 M260 560 H180" fill="none" stroke="#3b2f27" stroke-width="7" {...mover({ strokeDashoffset: 1 }, 0, 2.2, 'none')} />
+        <g {...mover({ opacity: 0 }, 0.4, 0.6)}>
+          <path d="M262 560h40M358 560h40" stroke="#9c4a3c" stroke-width="12" />
+          <text x="330" y="590" class="t-plano">Portón</text>
+        </g>
+        <path pathLength="1" class="trazo" d="M330 545 V170" stroke="#a68b69" stroke-width="44" fill="none" {...mover({ strokeDashoffset: 1 }, 1.8, 2.4, 'none')} />
+        <g {...mover({ opacity: 0 }, 3.4, 0.8)}>
+          <path d="M142 50V550M130 50h24M130 550h24" stroke="#3b2f27" stroke-width="3" />
+          <text transform="translate(118 300) rotate(-90)" class="t-plano">80 metros</text>
+        </g>
+        {[180, 275, 370, 465].map((y, i) => (
+          <g {...mover({ x: 120, opacity: 0 }, 3.8 + i * 0.5, 0.8, 'back.out(1.4)')}>
+            <rect x="480" y={y} width="130" height="80" fill="#c58a63" stroke="#3b2f27" stroke-width="4" />
+            <rect x="480" y={y + 26} width="16" height="30" fill="#3b2f27" />
+            <text x="552" y={y + 49} class="t-plano">Casa</text>
+          </g>
+        ))}
+        <g {...mover({ opacity: 0 }, 5.8, 0.8)}><text x="405" y="330" class="t-plano" transform="rotate(-90 405 330)">Patio común</text></g>
+        <g {...mover({ y: -60, opacity: 0 }, 6.4, 1)}>
+          <rect x="196" y="54" width="408" height="104" fill="#7a5636" />
+          <text x="400" y="80" class="t-plano t-claro">Caballeriza</text>
+          <g fill="#2c2521"><g transform="translate(270 140) scale(0.55)"><use href="#h-caballo" /></g><g transform="translate(530 140) scale(-0.55 0.55)"><use href="#h-caballo" /></g></g>
+          <g transform="translate(335 142) scale(0.5)" fill="#f4ead8"><use href="#h-persona" /></g>
+        </g>
+      </g>
+
+      <!-- 11. Casamiento y Mendoza -->
+      <g data-escena="mendoza">
+        <rect width="800" height="600" fill="#cddbe0" />
+        <g {...mover({ y: 90, opacity: 0 }, 0, 2)}>
+          <path d="M0 390L150 150l90 120 120-190 140 220 100-140 200 230z" fill="#7d8f99" />
+          <path d="M150 150l-34 55 30-10 20 22 22-23zM360 80l-42 66 38-12 24 28 30-33zM600 160l-34 48 30-8 20 20 24-20z" fill="#fbfaf7" />
+        </g>
+        <rect y="390" width="800" height="210" fill="#a9a06a" />
+        <g {...mover({ x: 320, opacity: 0 }, 2.5, 1.6)}>
+          <rect x="520" y="330" width="220" height="170" fill="#e9d6b4" stroke="#3b2f27" stroke-width="5" />
+          <path d="M505 340h250l-25-45H530z" fill="#9c4a3c" />
+          <rect x="545" y="395" width="70" height="105" fill="#3b2f27" />
+          <rect x="640" y="395" width="75" height="55" fill="#a9c0c6" />
+          <text x="630" y="378" class="t-plano">COMERCIO</text>
+        </g>
+        <g fill="#2c2521">
+          <g {...mover({ x: -220, opacity: 0 }, 0.8, 2)}><g transform="translate(230 470) scale(1.3)"><use href="#h-persona" /></g></g>
+          <g {...mover({ x: 220, opacity: 0 }, 0.8, 2)}><g transform="translate(335 470) scale(1.3)"><use href="#h-mujer" /></g></g>
+        </g>
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 2.8, 0.8, 'back.out(2.5)')}>
+          <g transform="translate(0 -40)"><g class="late"><path d="M283 322c-60-36-40-84-12-76 8 2 12 10 12 14 0-4 4-12 12-14 28-8 48 40-12 76z" fill="#9c4a3c" /></g></g>
+        </g>
+        <g {...mover({ y: 20, opacity: 0 }, 4.2)}><text x="280" y="565" class="t-cartel">MENDOZA</text></g>
+      </g>
+
+      <!-- 12. El frigorífico -->
+      <g data-escena="frigorifico">
+        <rect width="800" height="600" fill="#202325" />
+        <g {...mover({ scale: 1.3, opacity: 0, transformOrigin: '50% 50%' }, 0, 3)}>
+          <image href={fotos.frente} x="0" y="0" width="800" height="600" preserveAspectRatio="xMidYMid slice" />
+        </g>
+      </g>
+
+      <!-- 13. El mostrador -->
+      <g data-escena="mostrador">
+        <rect width="800" height="600" fill="#2c2521" />
+        <g {...mover({ scale: 1.18, y: -40, transformOrigin: '50% 30%' }, 0, 7, 'sine.inOut')}>
+          <image href={fotos.mostrador} x="200" y="0" width="400" height="600" preserveAspectRatio="xMidYMid meet" />
+        </g>
+      </g>
+
+      <!-- Mención especial: Rosita -->
+      <g data-escena="rosita">
+        <rect width="800" height="600" fill="#2c2521" />
+        <g {...mover({ y: -30, opacity: 0 }, 0.3)}><text x="400" y="52" class="t-cartel t-claro">MENCIÓN ESPECIAL</text></g>
+        <g {...mover({ scale: 0.82, rotation: 4, opacity: 0, transformOrigin: '50% 50%' }, 0, 1.6)}>
+          <rect x="240" y="72" width="320" height="465" fill="#f4ead8" />
+          <image href={fotos.rosita} x="253" y="85" width="294" height="439" preserveAspectRatio="xMidYMid slice" />
+        </g>
+        {rosas.map(([x, y, tam, giro], i) => (
+          <g transform={`translate(${x} ${y}) rotate(${giro}) scale(${tam})`}>
+            <g {...mover({ scale: 0, rotation: -120, svgOrigin: '0 0' }, 0.8 + i * 0.22, 1.1, 'back.out(1.6)')}>
+              <use href="#h-rosa" />
+            </g>
+          </g>
+        ))}
+        {petalos.map(([x, demora, dura]) => (
+          <g transform={`translate(${x} -30)`}>
+            <use href="#h-petalo" class="petalo" style={`animation-delay:-${demora}s;animation-duration:${dura}s`} fill="#d8707d" />
+          </g>
+        ))}
+        <g {...mover({ y: 30, opacity: 0 }, 1.8)}><text x="400" y="582" class="t-cartel t-claro">ROSITA</text></g>
+      </g>
+
+      <!-- 14. Hoy -->
+      <g data-escena="hoy">
+        <rect width="800" height="600" fill="#202325" />
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 0.2, 1.1, 'back.out(1.6)')}>
+          <text x="400" y="270" class="t-enorme">+50</text>
+        </g>
+        <g {...mover({ y: 40, opacity: 0 }, 1.2)}><text x="400" y="350" class="t-grande">AÑOS DE EXPERIENCIA</text></g>
+        <g {...mover({ opacity: 0 }, 2.2)}>
+          <path d="M290 395H510" stroke="#a9b6ba" stroke-width="4" />
+          <text x="400" y="450" class="t-chico">Frigorífico La Trinidad</text>
+        </g>
+      </g>
+    </svg>
+
+    <div class="historia__texto" aria-live="polite">
+      <strong data-titulo></strong>
+      <p data-texto></p>
+    </div>
+
+    <div class="historia__controles">
+      <button type="button" data-play aria-label="Pausar">❚❚</button>
+      <input type="range" data-barra min="0" max={total} step="0.1" value="0" aria-label="Avance de la historia" />
+      <span data-reloj>0:00</span>
+      <button type="button" data-sonido aria-pressed="true" hidden>Música: sí</button>
+    </div>
+  </div>
+  <audio data-musica preload="none"></audio>
+  <script type="application/json" data-escenas set:html={JSON.stringify(escenas)} />
+</dialog>
+
+<script>
+  import gsap from 'gsap';
+
+  const dialogo = document.getElementById('historia') as HTMLDialogElement | null;
+
+  if (dialogo) {
+    const uno = <T extends Element>(s: string) => dialogo.querySelector(s) as T;
+    // Una escena puede tener varios textos ("partes"), cada uno a partir de su segundo.
+    const escenas: { id: string; dur: number; titulo: string; texto?: string; partes?: { en: number; texto: string }[] }[] = JSON.parse(
+      uno('[data-escenas]').textContent || '[]'
+    );
+    const play = uno<HTMLButtonElement>('[data-play]');
+    const barra = uno<HTMLInputElement>('[data-barra]');
+    const reloj = uno<HTMLElement>('[data-reloj]');
+    const titulo = uno<HTMLElement>('[data-titulo]');
+    const texto = uno<HTMLElement>('[data-texto]');
+    const musica = uno<HTMLAudioElement>('[data-musica]');
+    const sonido = uno<HTMLButtonElement>('[data-sonido]');
+    const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    let linea: gsap.core.Timeline | null = null;
+    let actual = -1;
+
+    const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+    const pintar = () => {
+      if (!linea) return;
+      const t = linea.time();
+      barra.value = String(t);
+      reloj.textContent = `${mmss(t)} / ${mmss(linea.duration())}`;
+      let hasta = 0;
+      let i = escenas.findIndex((e) => t < (hasta += e.dur));
+      if (i < 0) i = escenas.length - 1;
+      const e = escenas[i];
+      const local = t - escenas.slice(0, i).reduce((suma, x) => suma + x.dur, 0);
+      const frase = e.partes?.filter((p) => p.en <= local).pop()?.texto ?? e.texto ?? '';
+      if (i !== actual || texto.textContent !== frase) {
+        actual = i;
+        titulo.textContent = e.titulo;
+        texto.textContent = frase;
+      }
+    };
+
+    const marcar = (andando: boolean) => {
+      dialogo.classList.toggle('pausada', !andando);
+      play.textContent = andando ? '❚❚' : '▶';
+      play.setAttribute('aria-label', andando ? 'Pausar' : 'Reproducir');
+    };
+
+    const armar = () => {
+      const tl = gsap.timeline({ paused: true, onUpdate: pintar, onComplete: () => { marcar(false); musica.pause(); } });
+      let inicio = 0;
+      escenas.forEach((escena, i) => {
+        const g = uno<SVGGElement>(`[data-escena="${escena.id}"]`);
+        tl.fromTo(g, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.7 }, inicio);
+        if (i < escenas.length - 1) {
+          tl.to(g, { autoAlpha: 0, duration: 0.4, immediateRender: false }, inicio + escena.dur - 0.4);
+        }
+        if (!quieto) {
+          g.querySelectorAll<SVGElement>('[data-desde]').forEach((el) => {
+            const { desde = '{}', en, dur, ease } = el.dataset;
+            tl.from(el, { ...JSON.parse(desde), duration: Number(dur), ease }, inicio + Number(en));
+          });
+          g.querySelectorAll<SVGElement>('[data-hacia]').forEach((el) => {
+            const { hacia = '{}', en, dur, ease } = el.dataset;
+            tl.to(el, { ...JSON.parse(hacia), duration: Number(dur), ease }, inicio + Number(en));
+          });
+        }
+        inicio += escena.dur;
+      });
+      tl.set({}, {}, inicio); // la línea dura exactamente la suma de las escenas
+      return tl;
+    };
+
+    const reproducir = () => {
+      if (!linea) return;
+      if (linea.progress() === 1) { linea.time(0); musica.currentTime = 0; }
+      linea.play();
+      marcar(true);
+      if (musica.src) musica.play().catch(() => {});
+    };
+
+    const pausar = () => {
+      linea?.pause();
+      musica.pause();
+      marcar(false);
+    };
+
+    // La música es opcional: el botón aparece solo si el archivo existe.
+    musica.addEventListener('canplay', () => { sonido.hidden = false; });
+
+    const abrir = () => {
+      dialogo.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      linea ??= armar();
+      if (!musica.getAttribute('src')) musica.src = '/trayectoria/musica.m4a';
+      musica.currentTime = 0;
+      actual = -1;
+      linea.time(0);
+      pintar();
+      reproducir();
+    };
+
+    document.querySelectorAll('[data-abrir-historia]').forEach((b) => b.addEventListener('click', abrir));
+    uno('[data-cerrar]').addEventListener('click', () => dialogo.close());
+    dialogo.addEventListener('click', (e) => { if (e.target === dialogo) dialogo.close(); });
+    dialogo.addEventListener('close', () => { pausar(); document.documentElement.style.overflow = ''; });
+    play.addEventListener('click', () => (linea?.isActive() ? pausar() : reproducir()));
+    barra.addEventListener('input', () => {
+      if (!linea) return;
+      pausar();
+      linea.time(Number(barra.value));
+      if (musica.duration) musica.currentTime = Math.min(Number(barra.value), musica.duration);
+      pintar();
+    });
+    sonido.addEventListener('click', () => {
+      musica.muted = !musica.muted;
+      sonido.textContent = `Música: ${musica.muted ? 'no' : 'sí'}`;
+      sonido.setAttribute('aria-pressed', String(!musica.muted));
+    });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && dialogo.open) pausar(); });
+  }
+</script>
+
+<style>
+  .historia {
+    width: min(960px, calc(100vw - 24px), max(320px, calc((100vh - 240px) * 4 / 3)));
+    max-width: none;
+    max-height: calc(100vh - 16px);
+    padding: 0;
+    overflow: auto;
+    border: 1px solid rgb(251 250 247 / 0.25);
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .historia::backdrop {
+    background: rgb(12 13 14 / 0.86);
+  }
+
+  .historia__cab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.25rem 0.5rem 0.25rem 1rem;
+  }
+
+  .historia__cab h2 {
+    margin: 0;
+    font-size: 1rem;
+    letter-spacing: 0.08em;
+  }
+
+  .historia button {
+    min-width: 44px;
+    min-height: 44px;
+    border: 1px solid rgb(251 250 247 / 0.35);
+    background: transparent;
+    color: var(--color-white);
+    font: 700 0.85rem var(--font-body);
+    cursor: pointer;
+  }
+
+  .historia__cab button {
+    border: 0;
+    font-size: 1.1rem;
+  }
+
+  .historia__escenario {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+  }
+
+  .historia__texto {
+    min-height: 6.5rem;
+    padding: 0.75rem 1rem 0;
+  }
+
+  .historia__texto strong {
+    display: block;
+    color: var(--color-sky);
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .historia__texto p {
+    margin: 0.35rem 0 0;
+    font-size: clamp(1rem, 2.4vw, 1.2rem);
+    line-height: 1.4;
+  }
+
+  .historia__controles {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem 1rem;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .historia__controles input {
+    flex: 1;
+    min-width: 0;
+    accent-color: var(--color-sky);
+  }
+
+  .historia [data-sonido][hidden] {
+    display: none;
+  }
+
+  svg text {
+    font-family: var(--font-display);
+    font-weight: 800;
+    text-anchor: middle;
+  }
+
+  .t-enorme { font-size: 190px; fill: #fbfaf7; font-weight: 900; }
+  .t-grande { font-size: 52px; fill: #fbfaf7; font-weight: 900; }
+  .t-chico { font-size: 30px; fill: #a9b6ba; font-weight: 600; }
+  .t-cartel { font-size: 28px; fill: #3b2f27; letter-spacing: 0.06em; }
+  .t-globo { font-size: 28px; fill: #202325; }
+  .t-pregunta { font-size: 40px; fill: #9c4a3c; }
+  .t-plano { font-size: 22px; fill: #202325; }
+  .t-claro { fill: #fbfaf7; }
+
+  .trazo {
+    stroke-dasharray: 1;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .flota { animation: flota 3s ease-in-out infinite alternate; }
+    .olas { animation: olas 4s linear infinite; }
+    .hamaca { animation: hamaca 3s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: 50% 0; }
+    .hamaca--2 { animation-delay: -1.5s; }
+    .corte { animation: corte 0.9s ease-in-out infinite alternate; }
+    .trote { animation: trote 0.35s ease-in-out infinite alternate; }
+    .gira { animation: gira 1.6s linear infinite; }
+    .camino { animation: camino 1s linear infinite; }
+    .petalo { animation: caer 7s linear infinite; }
+    .late { animation: late 0.8s ease-in-out infinite alternate; transform-box: fill-box; transform-origin: center; }
+  }
+
+  .historia.pausada svg * {
+    animation-play-state: paused !important;
+  }
+
+  @keyframes flota { to { transform: translateY(12px); } }
+  @keyframes olas { to { transform: translateX(-80px); } }
+  @keyframes hamaca { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  @keyframes corte { to { transform: translateY(24px); } }
+  @keyframes trote { to { transform: translateY(-6px); } }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @keyframes camino { to { stroke-dashoffset: 80; } }
+  @keyframes caer { to { transform: translate(40px, 660px) rotate(320deg); } }
+  @keyframes late { to { transform: scale(1.18); } }
+</style>
