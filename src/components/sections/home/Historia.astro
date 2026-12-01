@@ -142,15 +142,15 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
         <path d="M300 360 V120 H470 M300 150 L350 120 M440 120 V200" stroke="#3b2f27" stroke-width="9" fill="none" />
         <g {...mover({ y: -70 }, 0.5, 4, 'sine.inOut')}><rect x="418" y="200" width="46" height="36" fill="#9c4a3c" /></g>
         <rect y="360" width="800" height="90" fill="#5d7780" />
-        <g {...mover({ x: 520 }, 0, 3.5)}><g transform="translate(580 360) scale(0.8)"><use href="#h-barco" /></g></g>
+        <g {...mover({ x: 520 }, 0, 2.5)}><g transform="translate(580 360) scale(0.8)"><use href="#h-barco" /></g></g>
         <rect y="440" width="800" height="160" fill="#a68b69" />
         <path d="M0 440h800" stroke="#3b2f27" stroke-width="8" />
         <g fill="#2c2521" color="#2c2521">
-          <g {...mover({ x: 520, opacity: 0 }, 2.4, 3.2)}><g transform="translate(190 540)"><use href="#h-persona" /><g transform="translate(38 14)"><use href="#h-valija" /></g></g></g>
-          <g {...mover({ x: 520, opacity: 0 }, 2.9, 3.2)}><g transform="translate(300 540)"><use href="#h-mujer" /></g></g>
-          <g {...mover({ x: 520, opacity: 0 }, 3.4, 3.2)}><g transform="translate(375 545) scale(0.65)"><use href="#h-persona" /><g transform="translate(-40 40)"><use href="#h-valija" /></g></g></g>
+          <g {...mover({ x: 520, opacity: 0 }, 1, 2.4)}><g transform="translate(190 540)"><use href="#h-persona" /><g transform="translate(38 14)"><use href="#h-valija" /></g></g></g>
+          <g {...mover({ x: 520, opacity: 0 }, 1.4, 2.4)}><g transform="translate(300 540)"><use href="#h-mujer" /></g></g>
+          <g {...mover({ x: 520, opacity: 0 }, 1.8, 2.4)}><g transform="translate(375 545) scale(0.65)"><use href="#h-persona" /><g transform="translate(-40 40)"><use href="#h-valija" /></g></g></g>
         </g>
-        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 5.2, 0.7, 'back.out(1.7)')}>
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 3.4, 0.7, 'back.out(1.7)')}>
           <rect x="520" y="480" width="240" height="56" fill="#f4ead8" stroke="#3b2f27" stroke-width="4" />
           <text x="640" y="517" class="t-cartel">BUENOS AIRES</text>
         </g>
@@ -173,15 +173,15 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
         <rect x="345" y="335" width="390" height="22" fill="#3b2f27" />
         <path d="M400 335 L412 292 Q450 282 480 298 Q510 282 548 292 L560 335 Z" fill="#f4ead8" stroke="#3b2f27" stroke-width="3" />
         <g stroke="#3b2f27" stroke-width="3" fill="none">
-          <path pathLength="1" class="trazo" d="M422 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 2.4, 1.2, 'none')} />
-          <path pathLength="1" class="trazo" d="M420 319q10-7 18 0t20 0" {...mover({ strokeDashoffset: 1 }, 3.8, 1.2, 'none')} />
-          <path pathLength="1" class="trazo" d="M492 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 5.2, 1.2, 'none')} />
+          <path pathLength="1" class="trazo" d="M422 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 1.6, 0.9, 'none')} />
+          <path pathLength="1" class="trazo" d="M420 319q10-7 18 0t20 0" {...mover({ strokeDashoffset: 1 }, 2.6, 0.9, 'none')} />
+          <path pathLength="1" class="trazo" d="M492 305q8-8 14 0t14 0t18 0" {...mover({ strokeDashoffset: 1 }, 3.6, 0.9, 'none')} />
         </g>
-        <g {...mover({ scale: 0, transformOrigin: '100% 100%' }, 2, 0.6, 'back.out(1.7)')}>
+        <g {...mover({ scale: 0, transformOrigin: '100% 100%' }, 1.2, 0.6, 'back.out(1.7)')}>
           <path d="M410 110h150v76h-26l16 34-46-34h-94z" fill="#fff" />
           <text x="485" y="160" class="t-globo">¿Nombre?</text>
         </g>
-        <g {...mover({ scale: 0, transformOrigin: '0% 100%' }, 3.8, 0.6, 'back.out(1.7)')}>
+        <g {...mover({ scale: 0, transformOrigin: '0% 100%' }, 2.6, 0.6, 'back.out(1.7)')}>
           <path d="M190 150h110v72h-62l-6 36-22-36h-20z" fill="#fff" />
           <text x="245" y="200" class="t-pregunta">؟ ?</text>
         </g>
@@ -233,7 +233,7 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
         </g>
         <rect y="390" width="800" height="210" fill="#8f7355" />
         <path class="camino" d="M0 530H800" stroke="#c9ad87" stroke-width="8" stroke-dasharray="40 40" />
-        <g {...mover({ x: -620 }, 0, 6.5, 'power1.out')}>
+        <g {...mover({ x: -620 }, 0, 4.5, 'power1.out')}>
           <g class="trote" fill="#2c2521" color="#2c2521">
             <g transform="translate(560 465) scale(1.15)"><use href="#h-caballo" /></g>
             <path d="M390 430 L505 405" stroke="#3b2f27" stroke-width="6" />
@@ -249,7 +249,7 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
       <!-- 8. El camión -->
       <g data-escena="camion">
         <rect width="800" height="600" fill="#2c2521" />
-        <g {...mover({ scale: 1.25, transformOrigin: '50% 50%' }, 0, 7, 'sine.out')}>
+        <g {...mover({ scale: 1.25, transformOrigin: '50% 50%' }, 0, 5.5, 'sine.out')}>
           <image href={fotos.camion} x="20" y="85" width="760" height="430" preserveAspectRatio="xMidYMid meet" />
         </g>
       </g>
@@ -316,19 +316,19 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
           <text x="330" y="590" class="t-plano">Portón</text>
         </g>
         <path pathLength="1" class="trazo" d="M330 545 V170" stroke="#a68b69" stroke-width="44" fill="none" {...mover({ strokeDashoffset: 1 }, 1.8, 2.4, 'none')} />
-        <g {...mover({ opacity: 0 }, 3.4, 0.8)}>
+        <g {...mover({ opacity: 0 }, 1.9, 0.8)}>
           <path d="M142 50V550M130 50h24M130 550h24" stroke="#3b2f27" stroke-width="3" />
           <text transform="translate(118 300) rotate(-90)" class="t-plano">80 metros</text>
         </g>
         {[180, 275, 370, 465].map((y, i) => (
-          <g {...mover({ x: 120, opacity: 0 }, 3.8 + i * 0.5, 0.8, 'back.out(1.4)')}>
+          <g {...mover({ x: 120, opacity: 0 }, 4.1 + i * 0.3, 0.8, 'back.out(1.4)')}>
             <rect x="480" y={y} width="130" height="80" fill="#c58a63" stroke="#3b2f27" stroke-width="4" />
             <rect x="480" y={y + 26} width="16" height="30" fill="#3b2f27" />
             <text x="552" y={y + 49} class="t-plano">Casa</text>
           </g>
         ))}
-        <g {...mover({ opacity: 0 }, 5.8, 0.8)}><text x="405" y="330" class="t-plano" transform="rotate(-90 405 330)">Patio común</text></g>
-        <g {...mover({ y: -60, opacity: 0 }, 6.4, 1)}>
+        <g {...mover({ opacity: 0 }, 5.4, 0.8)}><text x="405" y="330" class="t-plano" transform="rotate(-90 405 330)">Patio común</text></g>
+        <g {...mover({ y: -60, opacity: 0 }, 6.6, 1)}>
           <rect x="196" y="54" width="408" height="104" fill="#7a5636" />
           <text x="400" y="80" class="t-plano t-claro">Caballeriza</text>
           <g fill="#2c2521"><g transform="translate(270 140) scale(0.55)"><use href="#h-caballo" /></g><g transform="translate(530 140) scale(-0.55 0.55)"><use href="#h-caballo" /></g></g>
@@ -372,7 +372,7 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
       <!-- 13. El mostrador -->
       <g data-escena="mostrador">
         <rect width="800" height="600" fill="#2c2521" />
-        <g {...mover({ scale: 1.18, y: -40, transformOrigin: '50% 30%' }, 0, 7, 'sine.inOut')}>
+        <g {...mover({ scale: 1.18, y: -40, transformOrigin: '50% 30%' }, 0, 11, 'sine.inOut')}>
           <image href={fotos.mostrador} x="200" y="0" width="400" height="600" preserveAspectRatio="xMidYMid meet" />
         </g>
       </g>
@@ -403,11 +403,11 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
       <!-- 14. Hoy -->
       <g data-escena="hoy">
         <rect width="800" height="600" fill="#202325" />
-        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 0.2, 1.1, 'back.out(1.6)')}>
+        <g {...mover({ scale: 0, transformOrigin: '50% 50%' }, 6.2, 1.1, 'back.out(1.6)')}>
           <text x="400" y="270" class="t-enorme">+50</text>
         </g>
-        <g {...mover({ y: 40, opacity: 0 }, 1.2)}><text x="400" y="350" class="t-grande">AÑOS DE EXPERIENCIA</text></g>
-        <g {...mover({ opacity: 0 }, 2.2)}>
+        <g {...mover({ y: 40, opacity: 0 }, 7)}><text x="400" y="350" class="t-grande">AÑOS DE EXPERIENCIA</text></g>
+        <g {...mover({ opacity: 0 }, 1.4)}>
           <path d="M290 395H510" stroke="#a9b6ba" stroke-width="4" />
           <text x="400" y="450" class="t-chico">Frigorífico La Trinidad</text>
         </g>
@@ -520,6 +520,11 @@ const total = escenas.reduce((suma, e) => suma + e.dur, 0);
 
     // La música es opcional: el botón aparece solo si el archivo existe.
     musica.addEventListener('canplay', () => { sonido.hidden = false; });
+    // La voz manda: si la animación se atrasa o se adelanta (celular lento, carga), se acomoda al audio.
+    musica.addEventListener('timeupdate', () => {
+      if (!linea || linea.paused() || musica.paused) return;
+      if (Math.abs(musica.currentTime - linea.time()) > 0.3) linea.time(musica.currentTime);
+    });
 
     const abrir = () => {
       dialogo.showModal();
