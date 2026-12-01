@@ -11,7 +11,8 @@
   const ESPERA_MAX_MS = 25000;
   // Número que entiende el bot y cómo se muestra en la lista.
   const OPCIONES = [
-    ['1', 'Hacer un pedido'], ['2', 'Horarios y ubicación'], ['3', 'Precios'], ['4', 'Promociones'], ['6', 'Hablar con una persona'],
+    ['1', 'Hacer un pedido'], ['2', 'Solicitar presupuesto'], ['3', 'Horarios y ubicación'],
+    ['4', 'Precios'], ['5', 'Promociones'], ['7', 'Hablar con una persona'],
   ];
 
   const nuevaSesion = () => {
@@ -274,7 +275,7 @@
     msgs.scrollTop += m.getBoundingClientRect().top - msgs.getBoundingClientRect().top - 8;
   };
 
-  const pideLista = (texto) => /^(3|precios?|ver (los )?precios|lista de precios)$/i.test(String(texto).trim());
+  const pideLista = (texto) => /^(4|precios?|ver (los )?precios|lista de precios)$/i.test(String(texto).trim());
 
   /** Esqueleto con la forma de la lista de precios, mientras llega. */
   const esqueletoPrecios = () => {
@@ -306,12 +307,18 @@
 
   const indicador = (texto) => (pideLista(texto) ? esqueletoPrecios() : burbuja('escribiendo…', 'ltc-esperando'));
 
-  /** Botones para contestar "¿está completo el pedido?" sin escribir. */
-  const botonesCompleto = () => {
+  // Preguntas del bot que se contestan tocando un botón: número que entiende el bot y rótulo.
+  const BOTONES = {
+    completar: [['1', 'Sí, está completo'], ['2', 'Quiero agregar algo']],
+    resolver: [['1', 'Está completo'], ['2', 'Descartarlo']],
+  };
+
+  /** Botones para contestar sin escribir. */
+  const botonesRespuesta = (opciones) => {
     const ultima = msgs.lastElementChild;
     if (!ultima) return;
     const lista = el('div', 'ltc-lista');
-    [['1', 'Sí, está completo'], ['2', 'Quiero agregar algo']].forEach(([numero, rotulo]) => {
+    opciones.forEach(([numero, rotulo]) => {
       const b = el('button', '', rotulo);
       b.type = 'button';
       b.addEventListener('click', () => {
@@ -357,7 +364,7 @@
       if (!callado) {
         if (Array.isArray(datos.lista?.items) && datos.lista.items.length) mostrarPrecios(datos.lista);
         else respuestas.forEach((t) => burbuja(String(t)));
-        if (datos.estado === 'completar') botonesCompleto();
+        if (BOTONES[datos.estado]) botonesRespuesta(BOTONES[datos.estado]);
       }
     } catch {
       espera.remove();
