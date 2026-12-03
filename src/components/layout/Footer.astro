@@ -13,6 +13,7 @@ const whatsappUrl = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g
     <div class="footer__col footer__brand">
       <h2>{site.name}</h2>
       <p>Cortes y chacinados de cerdo. Venta en el local y envíos.</p>
+      <button class="footer__comprar" type="button" data-abrir-ingreso>¿Cómo comprar?</button>
     </div>
 
     <div class="footer__col">
@@ -29,7 +30,7 @@ const whatsappUrl = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g
         {whatsappUrl && (
           <li>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.6-5A8.5 8.5 0 1 1 8 19.4L3 21Z" /></svg>
-            <a href={whatsappUrl} target="_blank" rel="noopener" data-abrir-chat>Escribinos por chat</a>
+            <a href={whatsappUrl} target="_blank" rel="noopener" data-abrir-chat data-contacto>Escribinos por chat</a>
           </li>
         )}
         {site.instagram && (
@@ -134,6 +135,23 @@ const whatsappUrl = site.whatsapp ? `https://wa.me/${site.whatsapp.replace(/\D/g
   }
 
   .footer a:focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+
+  .footer__comprar {
+    margin-top: var(--space-md);
+    padding: 0.7rem 0;
+    border: 0;
+    background: none;
+    color: var(--color-sky);
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .footer__comprar:focus-visible {
     outline: 2px solid var(--color-sky);
     outline-offset: 3px;
   }

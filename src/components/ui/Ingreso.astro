@@ -1,0 +1,343 @@
+---
+// Pregunta de entrada: el negocio sigue en esta página y el particular se va a Rosita.
+// Siempre se puede cerrar, para no perder a quien solo quiere mirar.
+import site from '../../data/site.json';
+
+const ROSITA = 'https://rosita-lista.web.app/';
+const MINIMO_ENVIO_KG = 50;
+---
+<dialog class="ingreso" id="ingreso" aria-labelledby="ingreso-titulo">
+  <div class="ingreso__tiempo" aria-hidden="true"></div>
+  <div class="ingreso__caja">
+    <button class="ingreso__cerrar" type="button" data-cerrar aria-label="Cerrar">×</button>
+
+    <section data-paso="inicio">
+      <span class="eyebrow">¡Hola! Bienvenido</span>
+      <h2 id="ingreso-titulo" tabindex="-1">¿Para quién es la carne?</h2>
+
+      <button class="ingreso__opcion" type="button" data-cerrar>
+        <strong>Para mi negocio o por mayor</strong>
+        <span>Cortes enteros en el frigorífico, o te los enviamos a partir de {MINIMO_ENVIO_KG} kg.</span>
+      </button>
+
+      <a class="ingreso__opcion ingreso__opcion--rosita" href={ROSITA}>
+        <strong>Para mi casa</strong>
+        <span>Pedí lo que necesites en nuestra carnicería:</span>
+        <img src="/logo-rosita.svg" alt="Rosita Carnicería" width="900" height="260" />
+      </a>
+
+      <div class="ingreso__pie">
+        <button class="ingreso__link" type="button" data-ir="recibir">No sé, ayudame a elegir</button>
+        <button class="ingreso__link" type="button" data-cerrar>Solo quiero mirar</button>
+      </div>
+    </section>
+
+    <section data-paso="recibir" hidden>
+      <span class="eyebrow">Te damos una mano</span>
+      <h2 tabindex="-1">¿Cómo te queda más cómodo?</h2>
+      <button class="ingreso__opcion" type="button" data-ir="retiro">
+        <strong>Paso a buscarla</strong>
+        <span>Voy hasta el frigorífico.</span>
+      </button>
+      <button class="ingreso__opcion" type="button" data-ir="envio">
+        <strong>Quiero que me la envíen</strong>
+        <span>La recibo donde esté.</span>
+      </button>
+      <div class="ingreso__pie">
+        <button class="ingreso__link" type="button" data-ir="inicio">← Volver</button>
+      </div>
+    </section>
+
+    <section data-paso="retiro" hidden>
+      <span class="eyebrow">¡Te esperamos!</span>
+      <h2 tabindex="-1">Acá te llevás el corte entero</h2>
+      <p>En el frigorífico no fraccionamos: por ejemplo, si querés bondiola, te llevás la bondiola completa.</p>
+      <p>Estamos en {site.address}.</p>
+      <p class="ingreso__horario">{site.hours.join(' · ')}</p>
+      <button class="btn ingreso__accion" type="button" data-cerrar>Dale, quiero ver los productos</button>
+      <a class="ingreso__otra" href={ROSITA}>¿Es para tu casa y querés menos cantidad? Pedilo en <b>Rosita</b> →</a>
+      <div class="ingreso__pie">
+        <button class="ingreso__link" type="button" data-ir="recibir">← Volver</button>
+      </div>
+    </section>
+
+    <section data-paso="envio" hidden>
+      <span class="eyebrow">Envíos</span>
+      <h2 tabindex="-1">Enviamos a partir de {MINIMO_ENVIO_KG} kg</h2>
+      <p>Nuestros envíos están pensados para restaurantes, carnicerías, parrillas, geriátricos, hoteles y otros negocios.</p>
+      <button class="btn ingreso__accion" type="button" data-cerrar data-abrir-chat>Es para mi negocio: pedir precio</button>
+      <a class="ingreso__opcion ingreso__opcion--rosita" href={ROSITA}>
+        <strong>Es para mi casa</strong>
+        <span>Te atendemos con mucho gusto en nuestra carnicería:</span>
+        <img src="/logo-rosita.svg" alt="Rosita Carnicería" width="900" height="260" />
+      </a>
+      <div class="ingreso__pie">
+        <button class="ingreso__link" type="button" data-ir="recibir">← Volver</button>
+        <button class="ingreso__link" type="button" data-ir="retiro">Prefiero pasar a buscarla</button>
+      </div>
+    </section>
+  </div>
+</dialog>
+
+<script>
+  const dialogo = document.getElementById('ingreso') as HTMLDialogElement | null;
+
+  if (dialogo) {
+    const CLAVE = 'lt-ingreso';
+    const DIAS = 30;
+    const pasos = dialogo.querySelectorAll<HTMLElement>('[data-paso]');
+    const SEGUNDOS = 8;
+    const VISITA = 'lt-ingreso-visita';
+    let reloj = 0;
+    let solo = false; // se cerró sin que nadie lo tocara
+
+    const frenarReloj = () => {
+      clearTimeout(reloj);
+      dialogo.classList.remove('ingreso--contando');
+    };
+    // Apenas alguien lo toca (o mueve el mouse encima, o usa el teclado), ya no se cierra solo.
+    ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart'].forEach((tipo) => {
+      dialogo.addEventListener(tipo, frenarReloj, { passive: true });
+    });
+    const contar = () => {
+      dialogo.style.setProperty('--ingreso-segundos', `${SEGUNDOS}s`);
+      dialogo.classList.add('ingreso--contando');
+      reloj = window.setTimeout(() => { solo = true; dialogo.close(); }, SEGUNDOS * 1000);
+    };
+
+    const mostrar = (nombre: string) => {
+      pasos.forEach((p) => { p.hidden = p.dataset.paso !== nombre; });
+      const titulo = dialogo.querySelector<HTMLElement>(`[data-paso="${nombre}"] h2`);
+      dialogo.setAttribute('aria-label', titulo?.textContent ?? '');
+      dialogo.removeAttribute('aria-labelledby');
+      titulo?.focus();
+    };
+
+    const abrir = () => {
+      if (dialogo.open) return;
+      dialogo.showModal();
+      document.documentElement.style.overflow = 'hidden';
+      mostrar('inicio');
+    };
+
+    dialogo.addEventListener('click', (e) => {
+      const el = e.target as HTMLElement;
+      const ir = el.closest<HTMLElement>('[data-ir]');
+      if (ir) mostrar(ir.dataset.ir!);
+      // Se cierra antes de que el clic llegue al chat, que escucha en el documento.
+      else if (el === dialogo || el.closest('[data-cerrar]')) dialogo.close();
+    });
+
+    // Quien ya contestó (o cerró) no vuelve a ver la pregunta por un mes.
+    // El que se va a Rosita no se anota: si vuelve, se le pregunta de nuevo.
+    // Si se cerró solo, no contestó: no vuelve en esta visita, pero sí en la próxima.
+    dialogo.addEventListener('close', () => {
+      frenarReloj();
+      document.documentElement.style.overflow = '';
+      try {
+        if (solo) sessionStorage.setItem(VISITA, '1');
+        else localStorage.setItem(CLAVE, String(Date.now()));
+      } catch { /* sin almacenamiento */ }
+      solo = false;
+    });
+
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest?.('[data-abrir-ingreso]')) abrir();
+    });
+
+    let visto = 0;
+    let enEstaVisita = false;
+    try {
+      visto = Number(localStorage.getItem(CLAVE)) || 0;
+      enEstaVisita = !!sessionStorage.getItem(VISITA);
+    } catch { /* sin almacenamiento */ }
+    if (!enEstaVisita && Date.now() - visto > DIAS * 864e5) {
+      setTimeout(() => {
+        // Si ya abrió el video o el chat, no se lo interrumpe.
+        if (document.querySelector('dialog[open], .ltc-panel.ltc-abierto')) return;
+        abrir();
+        contar();
+      }, 500);
+    }
+  }
+</script>
+
+<style>
+  .ingreso {
+    width: min(480px, 100%);
+    max-width: 100%;
+    max-height: 92dvh;
+    margin: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: var(--color-bg);
+    color: var(--color-ink);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* Barrita que se vacía mientras corre el tiempo para cerrarse solo. */
+  .ingreso__tiempo {
+    height: 4px;
+    background: var(--color-sky-ink);
+    transform-origin: left;
+    visibility: hidden;
+  }
+
+  .ingreso--contando .ingreso__tiempo {
+    visibility: visible;
+    animation: ingreso-tiempo var(--ingreso-segundos) linear forwards;
+  }
+
+  @keyframes ingreso-tiempo {
+    to { transform: scaleX(0); }
+  }
+
+  .ingreso::backdrop {
+    background: rgb(20 22 23 / 0.65);
+  }
+
+  .ingreso__caja {
+    position: relative;
+    padding: 1.5rem 1.25rem max(1rem, env(safe-area-inset-bottom));
+  }
+
+  .ingreso h2 {
+    margin-bottom: 1rem;
+    padding-right: 2.5rem;
+    font-size: 1.5rem;
+  }
+
+  .ingreso h2:focus {
+    outline: none;
+  }
+
+  .ingreso .eyebrow {
+    margin-bottom: 0.4rem;
+  }
+
+  .ingreso p {
+    margin: 0 0 0.75rem;
+  }
+
+  .ingreso__horario {
+    color: var(--color-sky-ink);
+    font-weight: 600;
+  }
+
+  .ingreso__cerrar {
+    position: absolute;
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: 1.8rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .ingreso__opcion {
+    display: grid;
+    gap: 0.25rem;
+    width: 100%;
+    margin-bottom: 0.75rem;
+    padding: 1rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: var(--color-white);
+    color: inherit;
+    font: inherit;
+    line-height: 1.4;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .ingreso__opcion strong {
+    font-size: 1.15rem;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .ingreso__opcion:hover {
+    background: var(--color-surface);
+  }
+
+  .ingreso__opcion--rosita {
+    border-color: #a8415c;
+  }
+
+  .ingreso__opcion--rosita strong {
+    color: #8c2f4a;
+  }
+
+  .ingreso__opcion--rosita img {
+    width: 190px;
+    height: auto;
+    margin-top: 0.25rem;
+  }
+
+  .ingreso__accion {
+    width: 100%;
+    margin-bottom: 0.75rem;
+    font: inherit;
+    font-weight: 700;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  .ingreso__otra {
+    display: block;
+    margin-bottom: 0.5rem;
+    padding: 0.5rem 0;
+    color: #8c2f4a;
+    text-align: center;
+  }
+
+  .ingreso__pie {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 1rem;
+  }
+
+  .ingreso__link {
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-sky-ink);
+    font: inherit;
+    font-size: 0.95rem;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .ingreso :is(button, a):focus-visible {
+    outline: 3px solid var(--color-sky-ink);
+    outline-offset: 2px;
+  }
+
+  /* En el celular sube desde abajo y deja ver la página detrás. */
+  @media (max-width: 600px) {
+    .ingreso {
+      width: 100%;
+      margin: auto 0 0;
+      border-radius: 14px 14px 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ingreso[open] {
+      animation: ingreso-sube 0.28s ease-out;
+    }
+  }
+
+  @keyframes ingreso-sube {
+    from { transform: translateY(24px); opacity: 0; }
+  }
+</style>
