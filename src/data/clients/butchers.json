@@ -20,10 +20,20 @@
     "neighborhood": "Olivos",
     "address": "Gdor. Marcelino Ugarte 1535",
     "image": "src/assets/clients/butchers/panero.jpg",
+    "logo": true,
     "description": "Carnicería familiar con local en la calle Ugarte desde 1969, hoy a cargo de la quinta generación de los Panero. Es un clásico de Olivos reconocido por la calidad de sus carnes y la atención personalizada, con cortes preparados a pedido. Suma fiambrería con productos alemanes, embutidos de receta propia y rotisería casera, donde se destaca su matambre cocido.",
     "sources": [
       "https://www.instagram.com/carniceriapanero/",
       "https://www.infogastronomica.com.ar/en-olivos-la-carniceria-que-es-el-templo-del-asado-de-zona-norte-proveen-a-restaurantes-top-y-venden-un-matambre-famoso/"
     ]
+  },
+  {
+    "id": "9-de-julio",
+    "name": "Carnicería 9 de Julio",
+    "category": "Carnicería de barrio",
+    "neighborhood": "Villa Lugano",
+    "address": "Miralla 3497",
+    "image": "src/assets/clients/butchers/9-de-julio.png",
+    "description": "Carnicería de barrio en la esquina de Miralla y Aquino, en Villa Lugano, con atención cercana y los cortes de todos los días para la mesa de los vecinos."
   }
 ]

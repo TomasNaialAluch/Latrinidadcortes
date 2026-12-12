@@ -6,14 +6,14 @@ const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.')
 ---
 <section class="join section" aria-labelledby="join-title">
   <div class="join__inner">
-    <h2 id="join-title" data-reveal="up">Sumate a la familia La Trinidad</h2>
+    <h2 id="join-title" data-reveal="up">¿Tenés una parrilla o carnicería?</h2>
     <p data-reveal="up" data-reveal-delay="0.1">
-      Si tenés una carnicería, parrilla, restaurante, supermercado, geriátrico, salón de eventos
-      o cocina de catering, escribinos y te armamos una cotización a medida.
+      Sumate a la familia La Trinidad. También abastecemos restaurantes, supermercados, geriátricos,
+      salones de eventos y cocinas de catering: escribinos y te armamos una cotización a medida.
     </p>
     <div class="join__actions" data-reveal="up" data-reveal-delay="0.2">
       {whatsapp && (
-        <a class="btn" href={whatsapp} target="_blank" rel="noopener" data-abrir-chat>Escribinos por chat</a>
+        <a class="btn" href={whatsapp} target="_blank" rel="noopener" data-abrir-chat>Pedir cotización</a>
       )}
       <a class="btn join__call" href={`tel:${site.phoneLink}`}>Llamar {site.phone}</a>
     </div>

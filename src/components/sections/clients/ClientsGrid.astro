@@ -1,0 +1,302 @@
+---
+import { Image } from 'astro:assets';
+import { resolveImage } from '../../../utils/images';
+import type { Client, ClientGroup } from '../../../utils/clients';
+
+interface Props {
+  groups: ClientGroup[];
+}
+
+const { groups } = Astro.props;
+const LIMIT = 8;
+const clients = groups.flatMap((group) => group.clients.map((client) => ({ ...client, group: group.id })));
+
+const mapsLink = (client: Client) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    [client.name, client.address, client.neighborhood, 'Buenos Aires'].filter(Boolean).join(', ')
+  )}`;
+---
+<section class="grid-section section" aria-label="Listado de clientes" data-limit={LIMIT}>
+  <div class="grid-section__inner">
+    <div class="filters" role="group" aria-label="Filtrar por rubro">
+      <button type="button" data-filter="all" aria-pressed="true">Todos</button>
+      {groups.map((group) => (
+        <button type="button" data-filter={group.id} aria-pressed="false">{group.title}</button>
+      ))}
+    </div>
+
+    <ul class="grid">
+      {clients.map((client, i) => (
+        <li class="card" data-group={client.group} hidden={i >= LIMIT}>
+          <button class="card__open" type="button" aria-haspopup="dialog">
+            <span class:list={['card__media', { 'card__media--logo': client.logo }]}>
+              <Image src={resolveImage(client.image)} alt="" width={600} loading="lazy" />
+            </span>
+            <span class="card__body">
+              <span class="card__name">{client.name}</span>
+              <span class="card__meta">{client.neighborhood}</span>
+              <span class="card__cta">Ver ficha →</span>
+            </span>
+          </button>
+          <dialog class="modal" aria-labelledby={`modal-${client.id}`}>
+            <form method="dialog">
+              <button class="modal__close" aria-label="Cerrar">×</button>
+            </form>
+            <span class:list={['modal__media', { 'card__media--logo': client.logo }]}>
+              <Image src={resolveImage(client.image)} alt={client.name} width={900} loading="lazy" />
+            </span>
+            <div class="modal__body">
+              <h2 id={`modal-${client.id}`}>{client.name}</h2>
+              <p class="modal__meta">{client.category} · {client.neighborhood}</p>
+              {client.address && <p class="modal__meta">{client.address}</p>}
+              <p>{client.description}</p>
+              <a class="btn" href={mapsLink(client)} target="_blank" rel="noopener">Cómo llegar</a>
+            </div>
+          </dialog>
+        </li>
+      ))}
+    </ul>
+
+    <p class="grid-section__more" hidden={clients.length <= LIMIT}>
+      <button class="btn" type="button">Ver todos</button>
+    </p>
+  </div>
+</section>
+<style>
+  .grid-section__inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-lg);
+  }
+
+  .filters button {
+    min-height: 44px;
+    padding: 0 1.1rem;
+    border: 1px solid var(--color-ink);
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-ink);
+    font: 600 0.9rem var(--font-body);
+    cursor: pointer;
+  }
+
+  .filters button[aria-pressed='true'] {
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  @media (min-width: 800px) {
+    .grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .card {
+      animation: card-in 0.35s ease both;
+    }
+  }
+
+  @keyframes card-in {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+
+  .card__open {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-md);
+    background: var(--color-white);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .card__open:hover {
+    border-color: var(--color-ink);
+  }
+
+  .card__open:focus-visible,
+  .filters button:focus-visible {
+    outline: 2px solid var(--color-sky-ink);
+    outline-offset: 3px;
+  }
+
+  .card__media,
+  .modal__media {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--color-white);
+  }
+
+  .card__media img,
+  .modal__media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: scale 0.4s ease;
+  }
+
+  .card__media--logo img {
+    padding: var(--space-sm);
+    object-fit: contain;
+  }
+
+  .card__open:hover .card__media img {
+    scale: 1.05;
+  }
+
+  .card__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding: 0.75rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .card__name {
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.15;
+    text-transform: uppercase;
+  }
+
+  .card__meta {
+    font-size: 0.8rem;
+    opacity: 0.7;
+  }
+
+  .card__cta {
+    margin-top: auto;
+    padding-top: var(--space-sm);
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--color-sky-ink);
+  }
+
+  .grid-section__more {
+    margin: var(--space-lg) 0 0;
+    text-align: center;
+  }
+
+  .modal {
+    width: min(92vw, 520px);
+    max-height: 90vh;
+    padding: 0;
+    overflow: auto;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg);
+    color: var(--color-ink);
+  }
+
+  .modal::backdrop {
+    background: rgb(32 35 37 / 0.7);
+  }
+
+  .modal__close {
+    position: absolute;
+    z-index: 1;
+    top: var(--space-sm);
+    right: var(--space-sm);
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-ink);
+    color: var(--color-white);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  .modal__body {
+    padding: var(--space-md) var(--space-md) var(--space-lg);
+  }
+
+  .modal h2 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  .modal__meta {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    opacity: 0.7;
+  }
+
+  :global(body:has(.modal[open])) {
+    overflow: hidden;
+  }
+</style>
+<script>
+  import { ScrollTrigger } from 'gsap/ScrollTrigger';
+
+  const section = document.querySelector<HTMLElement>('.grid-section');
+  if (section) {
+    const limit = Number(section.dataset.limit);
+    const cards = Array.from(section.querySelectorAll<HTMLElement>('.card'));
+    const filters = Array.from(section.querySelectorAll<HTMLButtonElement>('[data-filter]'));
+    const more = section.querySelector<HTMLElement>('.grid-section__more')!;
+    let filter = 'all';
+    let expanded = false;
+
+    const render = () => {
+      const matches = cards.filter((card) => filter === 'all' || card.dataset.group === filter);
+      const shown = expanded ? matches : matches.slice(0, limit);
+      cards.forEach((card) => (card.hidden = !shown.includes(card)));
+      more.hidden = shown.length === matches.length;
+      ScrollTrigger.refresh();
+    };
+
+    filters.forEach((button) => {
+      button.addEventListener('click', () => {
+        filter = button.dataset.filter!;
+        expanded = false;
+        filters.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        render();
+      });
+    });
+
+    more.querySelector('button')!.addEventListener('click', () => {
+      expanded = true;
+      render();
+    });
+
+    cards.forEach((card) => {
+      const dialog = card.querySelector('dialog')!;
+      card.querySelector('.card__open')!.addEventListener('click', () => dialog.showModal());
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) dialog.close();
+      });
+    });
+  }
+</script>

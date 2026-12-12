@@ -66,6 +66,17 @@
     .ltc-quien span{font-size:12px;color:#a9b6ba}
     .ltc-icono{flex:none;width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#fbfaf7;font:20px/1 system-ui,sans-serif;cursor:pointer}
     .ltc-icono:hover{background:rgba(255,255,255,.16)}
+    .ltc-agrandar{display:flex;align-items:center;justify-content:center}
+    .ltc-agrandar svg{width:18px;height:18px}
+    /* Vista ampliada (compu y tablet): una ventana centrada, más grande que el chat chico, sobre un fondo oscuro. */
+    .ltc-fondo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55)}
+    @media (min-width:601px){
+      .ltc-panel.ltc-grande{inset:0;margin:auto;width:min(720px,calc(100vw - 48px));height:min(820px,calc(100vh - 48px))}
+      .ltc-panel.ltc-abierto.ltc-grande ~ .ltc-fondo{display:block}
+      .ltc-grande .ltc-filas{max-height:max(300px,45vh)}
+    }
+    /* En el celular el chat ya ocupa toda la pantalla: el botón no hace falta. */
+    @media (max-width:600px){.ltc-agrandar{display:none}}
     .ltc-msgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:6px;background:#e8e5de radial-gradient(#d3cfc5 1.2px,transparent 1.3px) 0 0/18px 18px}
     .ltc-m{position:relative;align-self:flex-start;max-width:84%;padding:7px 10px 4px;border-radius:0 8px 8px 8px;background:#fff;box-shadow:0 1px 1px rgba(0,0,0,.14);white-space:pre-wrap;word-break:break-word}
     .ltc-m::before{content:'';position:absolute;top:0;left:-8px;border-top:8px solid #fff;border-left:8px solid transparent}
@@ -164,7 +175,24 @@
   quien.append(el('strong', '', 'Frigorífico La Trinidad'), el('span', '', 'Asistente de pedidos'));
   const reiniciar = botonIcono('↻', 'Empezar una conversación nueva');
   const cerrar = botonIcono('✕', 'Cerrar el chat');
-  cab.append(avatar, quien, reiniciar, cerrar);
+  const agrandar = botonIcono('', 'Ampliar el chat');
+  agrandar.classList.add('ltc-agrandar');
+  const ponerGrande = (si) => {
+    panel.classList.toggle('ltc-grande', si);
+    const rotulo = si ? 'Achicar el chat' : 'Ampliar el chat';
+    agrandar.title = rotulo;
+    agrandar.setAttribute('aria-label', rotulo);
+    agrandar.replaceChildren(dibujo(
+      si ? 'M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5' : 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+      { fill: 'none', stroke: 'currentColor', 'stroke-width': '2' }
+    ));
+  };
+  ponerGrande(false);
+  agrandar.addEventListener('click', () => {
+    ponerGrande(!panel.classList.contains('ltc-grande'));
+    msgs.scrollTop = msgs.scrollHeight;
+  });
+  cab.append(avatar, quien, agrandar, reiniciar, cerrar);
 
   const msgs = el('div', 'ltc-msgs');
   msgs.setAttribute('role', 'log');
@@ -193,7 +221,10 @@
   sugerencias.setAttribute('aria-label', 'Productos');
   sugerencias.hidden = true;
   panel.append(cab, msgs, atajos, sugerencias, form, nota);
-  document.body.append(boton, panel);
+  const fondo = el('div', 'ltc-fondo');
+  // Tocar fuera de la ventana ampliada vuelve al chat chico.
+  fondo.addEventListener('click', () => agrandar.click());
+  document.body.append(boton, panel, fondo);
 
   // ── Lista de productos mientras se escribe, como las etiquetas en una red social ──
   // Los nombres los pone la página (BaseLayout.astro) desde su lista de productos.
@@ -583,6 +614,11 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
       campo.value = '';
       return mostrarPersona();
     }
+    // Preguntar un precio mientras se piden los datos no es dar el nombre: se contesta la pregunta.
+    if (pendiente && /\b(precios?|cuanto)\b/.test(sinTildes(campo.value))) {
+      pendiente = null;
+      prepararCampo();
+    }
     return pendiente ? pedirDatos(campo.value) : mandar(campo.value);
   };
 
@@ -640,7 +676,12 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
     if (enlace.dataset.producto) consultarPrecio(enlace.dataset.producto);
   });
   cerrar.addEventListener('click', cerrarPanel);
-  panel.addEventListener('keydown', (e) => { if (e.key === 'Escape') cerrarPanel(); });
+  // Escape primero achica el chat ampliado y recién después lo cierra.
+  panel.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (panel.classList.contains('ltc-grande') && agrandar.offsetParent) ponerGrande(false);
+    else cerrarPanel();
+  });
   form.addEventListener('submit', (e) => { e.preventDefault(); escribir(); });
   // En la compu, Enter envía y Shift+Enter baja de renglón; en el celular Enter baja de renglón,
   // salvo al escribir el nombre o el teléfono.
