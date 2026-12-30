@@ -11,6 +11,7 @@ import logo from '../../assets/logos/logo-header.png';
     <a href="/clients">Clientes</a>
     <a href="/store">El local</a>
     <a href="#contacto" data-abrir-chat data-contacto>Contacto</a>
+    <a href="/cuenta">Mi cuenta</a>
   </nav>
   <a class="header__order" href="/order" data-abrir-chat>Hacer pedido</a>
 </header>
@@ -101,7 +102,8 @@ import logo from '../../assets/logos/logo-header.png';
 
     .header__nav a {
       padding: 0 0.25rem;
-      font-size: 0.9rem;
+      font-size: clamp(0.76rem, 3.6vw, 0.9rem);
+      white-space: nowrap;
     }
   }
 </style>
