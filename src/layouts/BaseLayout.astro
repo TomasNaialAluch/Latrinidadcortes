@@ -11,6 +11,7 @@ import listaProductos from '../data/products.json';
 const {
   title = 'Frigorífico "La Trinidad" · Carnicería en Buenos Aires',
   description = 'Cortes y chacinados de cerdo. José E. Rodó 6341, CABA. Lunes a sábado de 4 a 12 hs. Pedidos por WhatsApp.',
+  chat = true, // false en Mi cuenta, que tiene su propio chat: no van el botón flotante ni la pregunta de entrada
 } = Astro.props;
 const icon = await getImage({ src: iconSource, width: 64, height: 64, format: 'png' });
 // "Bondiola de Cerdo" → "Bondiola"; "Patita / Manito de Cerdo" → "Patita".
@@ -49,12 +50,14 @@ const productos = listaProductos.map((p) => p.name.replace(/ de cerdo$/i, '').sp
       <slot />
     </main>
     <Footer />
-    <Ingreso />
+    {chat && <Ingreso />}
     <!-- Chat de pedidos con el asistente. Los productos son los que sugiere mientras se escribe. -->
+    {chat && (<Fragment>
     <script is:inline define:vars={{ productos }}>
       window.LT_PRODUCTOS = productos;
     </script>
     <script is:inline src="/chat.js" defer></script>
+    </Fragment>)}
     <script>
       import { initReveal } from '../scripts/reveal';
 
