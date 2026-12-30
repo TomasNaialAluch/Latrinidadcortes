@@ -124,3 +124,75 @@ export const htmlComprobanteDigital = (d, { logo, fuentesCss = '', siempre = fal
 <script>${JS_DIGITAL.replace('__DATOS__', JSON.stringify(datos).replace(/</g, '\\u003c'))}</script>`;
   return base(fuentesCss, CSS_DIGITAL, cuerpo, `Comprobante ${d.cliente}`);
 };
+
+// ── La misma boleta como imagen vertical, para que el cliente la guarde ──
+const paginar = (filas, { unica = 14, primera = 11, siguientes = 15 } = {}) => {
+  if (filas.length <= unica) return [filas];
+  const hojas = [filas.slice(0, primera)];
+  for (let i = primera; i < filas.length; i += siguientes) hojas.push(filas.slice(i, i + siguientes));
+  return hojas;
+};
+
+const GRAD = 'linear-gradient(90deg,#8a6a22,#e9cf84,#b8902f,#f3e2a8,#8a6a22)';
+
+const tamAncho = (texto, base) => Math.floor(Math.min(base, 740 / (0.54 * Math.max(String(texto).length, 1))));
+
+const saldoTxt = (d, corto = false) => (d.saldo ? `Saldo anterior ${pesos(d.saldo.anterior)} · ${corto ? 'actual' : 'Saldo actual'} ${pesos(d.saldo.actual)}` : '');
+
+const CSS_WA = `
+body{width:1080px;height:1920px;overflow:hidden;background:#f4efe4;color:${NAVY};font-family:Inter,Arial,sans-serif;position:relative}
+.bar{height:14px;background:${GRAD}}
+.hd{display:flex;justify-content:space-between;align-items:center;padding:40px 80px 0}
+.lg{background:${NAVY};border-radius:20px;padding:22px 30px;box-shadow:0 14px 24px -10px rgba(13,27,38,.5)}.lg img{width:270px;display:block}
+.hd .r2{text-align:right;font-size:30px;color:#5b6670;line-height:1.6}.hd b{font:600 32px Oswald;letter-spacing:6px;color:${NAVY}}
+.stack{position:relative;margin:56px 60px 0}
+.stack:before,.stack:after{content:"";position:absolute;left:0;right:0;border-radius:44px}
+.stack:before{top:34px;bottom:-34px;margin:0 50px;background:#9db0bf;opacity:.6}
+.stack:after{top:18px;bottom:-18px;margin:0 26px;background:#4a6578;opacity:.85}
+.card{position:relative;z-index:2;border-radius:44px;overflow:hidden;padding:56px 64px 60px;color:#fff;background:linear-gradient(160deg,#233d51 0%,#14283a 55%,#0b1722 100%);
+ box-shadow:0 3px 0 rgba(255,255,255,.35) inset,0 -8px 16px rgba(0,0,0,.35) inset,0 50px 50px -25px rgba(13,27,38,.65)}
+.card:before{content:"";position:absolute;left:0;right:0;top:0;height:46%;background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.02))}
+.card .wm{position:absolute;right:-30px;bottom:-40px;width:420px;opacity:.14}
+.card>*:not(.wm){position:relative}
+.card small{font:500 30px Oswald;letter-spacing:10px;color:${GOLD}}
+.card h2{font:700 50px 'Playfair Display';margin-top:20px;color:#e9e3d3;overflow-wrap:anywhere}
+.card .v{display:block;font:800 150px/1.1 'Playfair Display';color:${GOLD};margin-top:12px;text-shadow:0 6px 14px rgba(0,0,0,.5)}
+.card p{font-size:32px;color:#9fb0bc;margin-top:12px}
+.panel{margin:62px 60px 0;background:#fff;border-radius:36px;padding:38px 44px 14px;box-shadow:0 22px 44px -18px rgba(13,27,38,.4)}
+.panel h3{font:600 28px Oswald;letter-spacing:8px;color:#7a6a45;margin-bottom:6px}
+.r{display:flex;justify-content:space-between;gap:24px;padding:13px 0;border-bottom:2px solid #ece6d6}.r:last-child{border:0}
+.n{font:600 42px Inter}.n small{display:block;font:400 30px Inter;color:#5b6670;margin-top:4px}.i{font:600 42px Inter;white-space:nowrap}
+.panel.cp .r{padding:8px 0}.panel.cp .n{font-size:34px}.panel.cp .n small{font-size:25px;margin-top:2px}.panel.cp .i{font-size:34px}
+.panel.cp2 .r{padding:5px 0}.panel.cp2 .n{font-size:30px}.panel.cp2 .n small{font-size:23px;margin-top:0}.panel.cp2 .i{font-size:30px}
+.mini{display:flex;justify-content:space-between;align-items:center;padding:36px 80px 0}.mini .lg{padding:14px 20px;border-radius:14px}.mini .lg img{width:150px}
+.mini b{font:700 38px 'Playfair Display'}.mini span{font-size:28px;color:#5b6670}
+.tot2{margin:36px 60px 0;border-radius:30px;padding:30px 44px;color:#fff;background:linear-gradient(160deg,#233d51,#14283a 55%,#0b1722);box-shadow:0 30px 36px -22px rgba(13,27,38,.65)}
+.tot2 small{font:500 26px Oswald;letter-spacing:9px;color:${GOLD}}.tot2 .v{display:block;font:800 100px/1.1 'Playfair Display';color:${GOLD}}.tot2 p{font-size:28px;color:#9fb0bc}
+.ft{position:absolute;bottom:0;left:0;right:0;padding:0 80px 40px;font-size:27px;color:#5b6670}.ft .c{display:flex;justify-content:space-between;align-items:center;border-top:2px solid #d9d1bd;padding-top:22px;line-height:1.5}.ft .c b{color:${NAVY}}
+.ft .l2{display:flex;justify-content:space-between;margin-top:14px;font-size:25px}.ft .l2 b{color:${NAVY}}
+.sigue{margin:22px 80px 0;text-align:right;font:700 30px Inter;color:#8f6b1c}
+`;
+
+const filasWa = (filas) => filas.map((f) => `<div class="r"><div class="n">${esc(f.producto)}${detalleKg(f) ? `<small>${esc(detalleKg(f))}</small>` : ''}</div><div class="i">${esc(pesos(f.importe))}</div></div>`).join('');
+
+const pieWa = () => `<div class="ft"><div class="c"><span></span><span style="text-align:right">Pedidos por WhatsApp<br><b>${esc(D.whatsappPedidos)}</b></span></div><div class="l2"><span>No válido como factura</span><b>Gracias por elegirnos</b></div></div>`;
+
+const claseDensidad = (n) => (n > 9 ? ' cp2' : n > 6 ? ' cp' : '');
+
+export const htmlComprobanteWhatsapp = (d, { logo, fuentesCss = '' }) => {
+  const hojas = paginar(d.filas, { unica: 12, primera: 8, siguientes: 18 });
+  const de = hojas.length;
+  return hojas.map((filas, i) => {
+    const n = i + 1;
+    const ultima = n === de;
+    const pgtxt = de > 1 ? ` · Imagen ${n} de ${de}` : '';
+    const cab = n === 1
+      ? `<div class="bar"></div><div class="hd"><div class="lg"><img alt="" src="${esc(logo)}"></div><div class="r2"><b>COMPROBANTE DE VENTA</b><br>N° ${esc(d.numero)}<br>${esc(d.fecha)}${esc(pgtxt)}</div></div>
+<div class="stack"><div class="card"><img class="wm" alt="" src="${esc(logo)}"><small>TOTAL A PAGAR</small><h2>${esc(d.cliente)}</h2><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 150)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div></div>`
+      : `<div class="bar"></div><div class="mini"><div style="display:flex;gap:24px;align-items:center"><div class="lg"><img alt="" src="${esc(logo)}"></div><b>${esc(d.cliente)}</b></div><span>N° ${esc(d.numero)}${esc(pgtxt)}</span></div>`;
+    const cierre = ultima && n > 1 ? `<div class="tot2"><small>TOTAL A PAGAR</small><span class="v" style="white-space:nowrap;font-size:${tamAncho(pesos(d.total), 100)}px">${esc(pesos(d.total))}</span>${d.saldo ? `<p>${esc(saldoTxt(d))}</p>` : ''}</div>` : '';
+    const sigue = !ultima ? `<div class="sigue">Sigue en la imagen ${n + 1} de ${de} →</div>` : '';
+    const cuerpo = `${cab}<div class="panel${claseDensidad(filas.length)}"><h3>DETALLE</h3>${filasWa(filas)}</div>${sigue}${cierre}${pieWa()}`;
+    return base(fuentesCss, CSS_WA, cuerpo, `Comprobante ${d.cliente}`);
+  });
+};

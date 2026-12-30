@@ -1,13 +1,21 @@
-// La cuenta del cliente: ingreso, registro y panel (chat, pedidos y comprobantes).
-// Las listas se piden de a páginas, y solo cuando se abre su pestaña. Los textos de los datos van siempre con
+// La cuenta del cliente: ingreso, registro, inicio con botones grandes, y una pantalla para cada cosa.
+// Las listas se piden de a páginas, y solo cuando se abre su pantalla. Los textos de los datos van siempre con
 // textContent (nunca como HTML), para que nada de lo que venga de afuera pueda meter código en la página.
 import { textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const fecha = (f: string) => { const [y, m, d] = f.split('-'); return d ? `${d}/${m}/${y}` : f; };
+const fechaCorta = (f: string) => { const [y, m, d] = f.split('-'); return d ? `${d}/${m}/${y}` : f; };
+/** "Martes 29 de diciembre" (con el año solo si no es este). */
+const fecha = (f: string) => {
+  const d = new Date(`${f}T12:00:00`);
+  if (Number.isNaN(d.getTime())) return f;
+  const otroAnio = d.getFullYear() !== new Date().getFullYear();
+  const t = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', ...(otroAnio ? { year: 'numeric' } : {}) }).replace(',', '');
+  return t[0].toUpperCase() + t.slice(1);
+};
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit', hour12: false });
-const ESTADO_PEDIDO = { pendiente: 'En preparación', armado: 'Armado, sale en el reparto', entregado: 'Entregado', 'no-entregado': 'No se pudo entregar' } as const;
+const ESTADO_PEDIDO = { pendiente: 'En preparación', armado: 'Listo para salir', entregado: 'Entregado', 'no-entregado': 'No se pudo entregar' } as const;
 
 const DE_CUENTA = ['saldo', 'saldoAnterior'];
 const ROTULOS: Record<string, string> = { descuento: 'Descuento', saldo: 'Saldo a favor', saldoAnterior: 'Saldo anterior', aumento: 'Aumento', redondeo: 'Redondeo' };
@@ -33,12 +41,38 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, clase?: string, texto
   return e;
 };
 
+/**
+ * Cambia un marco por otro nuevo con ese contenido. No se reusa el mismo: cambiarle la dirección suma un paso al
+ * historial del navegador, y el botón "atrás" del celular movería el marco en vez de la pantalla.
+ */
+const renovarMarco = (id: string, contenido: { src?: string; srcdoc?: string } = {}) => {
+  const viejo = $<HTMLIFrameElement>(id);
+  const nuevo = viejo.cloneNode(false) as HTMLIFrameElement;
+  nuevo.removeAttribute('src'); nuevo.removeAttribute('srcdoc');
+  if (contenido.src) nuevo.src = contenido.src;
+  if (contenido.srcdoc) nuevo.srcdoc = contenido.srcdoc;
+  viejo.replaceWith(nuevo);
+};
+
 export const iniciarCuenta = async () => {
   const raiz = $('cuenta');
+  let actual = 'cargando';
+  /** Muestra una sola pantalla. `inicio` es el menú; las que cuelgan de él se cierran con "Volver" o el botón atrás del celular. */
   const vista = (v: string) => {
-    raiz.dataset.vista = v;
-    raiz.querySelectorAll<HTMLElement>('[data-solo]').forEach((e) => { e.hidden = e.dataset.solo !== v; });
+    actual = v;
+    raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((e) => { e.hidden = e.dataset.vista !== v; });
+    window.scrollTo(0, 0);
   };
+  const abrir = (v: string) => {
+    aviso('cuenta-error'); aviso('cuenta-ok');
+    if (actual === 'inicio') history.pushState({ cuenta: v }, '');
+    vista(v);
+    if (v === 'pedidos' && !pedidos.cargado) void pedidos.cargar(true);
+    if (v === 'comprobantes' && !comprobantes.cargado) void comprobantes.cargar(true);
+  };
+  const SECCIONES = ['chat', 'pedidos', 'comprobantes'];
+  window.addEventListener('popstate', () => { if (SECCIONES.includes(actual)) alInicio(); });
+  raiz.querySelectorAll('[data-inicio]').forEach((b) => b.addEventListener('click', () => history.back()));
   const aviso = (id: 'cuenta-error' | 'cuenta-ok', texto = '') => { const e = $(id); e.textContent = texto; e.hidden = !texto; };
   const falla = (e: unknown) => aviso('cuenta-error', textoDeError(e));
 
@@ -54,9 +88,16 @@ export const iniciarCuenta = async () => {
   $('entrar-google').addEventListener('click', async () => { aviso('cuenta-error'); try { await api.entrarConGoogle(); } catch (e) { falla(e); } });
   $('alternar-crear').addEventListener('click', () => {
     creando = !creando;
-    $('alternar-crear').textContent = creando ? 'Ya tengo cuenta: ingresar' : 'No tengo cuenta: crear una';
-    $('enviar-ingreso').textContent = creando ? 'Crear cuenta' : 'Ingresar';
+    $('alternar-crear').textContent = creando ? 'Ya tengo cuenta: entrar' : 'Es mi primera vez: crear cuenta';
+    $('enviar-ingreso').textContent = creando ? 'Crear mi cuenta' : 'Entrar';
     ($('form-ingreso').querySelector('[name=clave]') as HTMLInputElement).autocomplete = creando ? 'new-password' : 'current-password';
+  });
+  $('mostrar-mail').addEventListener('click', () => {
+    $('form-ingreso').hidden = false; $('mostrar-mail').hidden = true;
+    ($('form-ingreso').querySelector('[name=mail]') as HTMLInputElement).focus();
+  });
+  $('ver-clave').addEventListener('change', (ev) => {
+    ($('form-ingreso').querySelector('[name=clave]') as HTMLInputElement).type = (ev.target as HTMLInputElement).checked ? 'text' : 'password';
   });
   $('form-ingreso').addEventListener('submit', async (ev) => {
     ev.preventDefault(); aviso('cuenta-error');
@@ -74,25 +115,53 @@ export const iniciarCuenta = async () => {
   $('reenviar').addEventListener('click', async () => { try { await api.reenviarVerificacion(); aviso('cuenta-ok', 'Listo, te lo mandamos de nuevo.'); } catch (e) { falla(e); } });
   $('ya-verifique').addEventListener('click', () => location.reload());
 
-  // ── Registro ──
+  // ── Registro: una pregunta por vez ──
+  const pasos = [...$('form-registro').querySelectorAll<HTMLElement>('[data-paso]')];
+  const FALTA = ['Escribí tu nombre.', 'Escribí el nombre de tu local.', 'Escribí la calle y el número.', 'Escribí tu teléfono con la característica. Por ejemplo: 11 5555 1234.'];
+  let paso = 0;
+  const campoDe = (i: number) => pasos[i].querySelector('input') as HTMLInputElement;
+  const mostrarPaso = (i: number) => {
+    paso = i;
+    aviso('cuenta-error');
+    pasos.forEach((e, n) => { e.hidden = n !== i; });
+    $('registro-paso').textContent = `Paso ${i + 1} de ${pasos.length}`;
+    $('registro-seguir').textContent = i === pasos.length - 1 ? 'Listo' : 'Seguir';
+    $('registro-volver').textContent = i === 0 ? 'Salir' : 'Volver';
+    campoDe(i).focus();
+  };
+  $('registro-volver').addEventListener('click', () => (paso === 0 ? void api.salir() : mostrarPaso(paso - 1)));
   $('form-registro').addEventListener('submit', async (ev) => {
     ev.preventDefault(); aviso('cuenta-error');
-    const f = new FormData(ev.target as HTMLFormElement);
-    const dato = (k: string) => String(f.get(k) || '').trim();
-    try {
-      await api.registrar({ nombre: dato('nombre'), local: dato('local'), direccion: dato('direccion'), telefono: dato('telefono') });
-      await cargarPanel();
-    } catch (e) { falla(e); }
+    const valor = campoDe(paso).value.trim();
+    const digitos = valor.replace(/\D/g, '').length;
+    const sirve = paso === 3 ? digitos >= 8 && digitos <= 15 && /^[\d\s()+-]+$/.test(valor) : valor.length >= (paso === 2 ? 5 : 2);
+    if (!sirve) return aviso('cuenta-error', FALTA[paso]);
+    if (paso < pasos.length - 1) return mostrarPaso(paso + 1);
+    const [nombre, local, direccion, telefono] = pasos.map((_, i) => campoDe(i).value.trim());
+    const boton = $<HTMLButtonElement>('registro-seguir');
+    boton.disabled = true;
+    try { await api.registrar({ nombre, local, direccion, telefono }); await cargarPanel(); } catch (e) { falla(e); } finally { boton.disabled = false; }
   });
 
-  // ── Panel ──
-  const tab = (nombre: string) => {
-    raiz.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === nombre)));
-    raiz.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== nombre; });
-    if (nombre === 'pedidos' && !pedidos.cargado) void pedidos.cargar(true);
-    if (nombre === 'comprobantes' && !comprobantes.cargado) void comprobantes.cargar(true);
+  // ── Inicio ──
+  const alInicio = () => {
+    aviso('cuenta-error'); aviso('cuenta-ok');
+    marcarNuevo();
+    vista('inicio');
   };
-  raiz.querySelectorAll<HTMLElement>('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab!)));
+  // Comprobantes que llegaron al chat y todavía no abrió en este aparato.
+  const clave = () => `lt_cuenta_visto_${cuenta?.cliente || cuenta?.local || ''}`;
+  const visto = () => { try { return localStorage.getItem(clave()) || ''; } catch { return ''; } };
+  const nuevo = () => (cuenta?.historial || []).filter((m) => m.comprobanteId && m.en > visto()).at(-1);
+  const marcarNuevo = () => { $('ir-nuevo').hidden = !nuevo(); };
+  const marcarVisto = (en: string) => { if (en > visto()) { try { localStorage.setItem(clave(), en); } catch { /* sin memoria: se vuelve a avisar */ } } marcarNuevo(); };
+  const verMensaje = (m: Mensaje) => { api.comprobante(m.comprobanteId!).then(abrirComprobante).then(() => marcarVisto(m.en)).catch(falla); };
+  $('ir-nuevo').addEventListener('click', () => { const m = nuevo(); if (m) verMensaje(m); });
+  $('ir-pedir').addEventListener('click', () => { abrir('chat'); if (enMenu) void mandar('1', 'Hacer un pedido'); });
+  $('ir-repetir').addEventListener('click', () => { abrir('chat'); void repetirUltimo(); });
+  $('ir-chat').addEventListener('click', () => { abrir('chat'); $('chat-msgs').scrollTop = $('chat-msgs').scrollHeight; });
+  $('ir-pedidos').addEventListener('click', () => abrir('pedidos'));
+  $('ir-comprobantes').addEventListener('click', () => abrir('comprobantes'));
 
   /** Una lista de a páginas con buscador y filtros: pide solo lo que se ve y "Ver más" trae la siguiente. */
   const lista = <T,>(o: {
@@ -135,24 +204,16 @@ export const iniciarCuenta = async () => {
     return estado;
   };
 
+  const boton = (texto: string, accion: () => void, fuerte = false) => {
+    const b = el('button', `cb${fuerte ? ' cb--fuerte' : ''}`, texto); b.type = 'button'; b.addEventListener('click', accion); return b;
+  };
   const dibujarPedido = (p: Pedido) => {
     const li = el('li', 'cuenta__item');
-    const cab = el('header');
-    cab.append(el('span', undefined, fecha(p.fecha)), el('span', 'cuenta__etq', ESTADO_PEDIDO[p.estado]));
     const ul = el('ul');
     p.renglones.forEach((r) => ul.append(el('li', undefined, r)));
-    const repetir = el('button', 'cuenta__accion', 'Repetir este pedido');
-    repetir.type = 'button';
-    repetir.addEventListener('click', () => { tab('chat'); void repetirPedido(p); });
-    const acciones = el('div', 'cuenta__acciones');
-    if (p.seSigue) {
-      const seguir = el('button', 'cuenta__accion cuenta__accion--fuerte', 'Ver por dónde viene');
-      seguir.type = 'button';
-      seguir.addEventListener('click', () => abrirMapa(p));
-      acciones.append(seguir);
-    }
-    acciones.append(repetir);
-    li.append(cab, ul, acciones);
+    li.append(el('strong', undefined, fecha(p.fecha)), el('p', undefined, ESTADO_PEDIDO[p.estado]), ul);
+    if (p.seSigue) li.append(boton('Ver por dónde viene', () => abrirMapa(p), true));
+    li.append(boton('Pedir lo mismo', () => { vista('chat'); void repetirPedido(p); }));
     return li;
   };
   // Dónde viene la camioneta: se pregunta cada 30 segundos, solo mientras el mapa está abierto y a la vista.
@@ -160,7 +221,7 @@ export const iniciarCuenta = async () => {
   let reloj: number | undefined;
   let punto = '';
   $('mapa-cerrar').addEventListener('click', () => mapa.close());
-  mapa.addEventListener('close', () => { window.clearInterval(reloj); punto = ''; $<HTMLIFrameElement>('mapa-marco').removeAttribute('src'); });
+  mapa.addEventListener('close', () => { window.clearInterval(reloj); punto = ''; renovarMarco('mapa-marco'); });
   const abrirMapa = (p: Pedido) => {
     const actualizar = async () => {
       if (document.hidden) return;
@@ -177,7 +238,7 @@ export const iniciarCuenta = async () => {
         if (u && punto !== `${u.lat},${u.lng}`) {
           punto = `${u.lat},${u.lng}`;
           const caja = [u.lng - 0.012, u.lat - 0.009, u.lng + 0.012, u.lat + 0.009].map((n) => n.toFixed(4)).join(',');
-          $<HTMLIFrameElement>('mapa-marco').src = `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(caja)}&layer=mapnik&marker=${encodeURIComponent(punto)}`;
+          renovarMarco('mapa-marco', { src: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(caja)}&layer=mapnik&marker=${encodeURIComponent(punto)}` });
         }
       } catch (e) { $('mapa-texto').textContent = textoDeError(e); }
     };
@@ -192,9 +253,9 @@ export const iniciarCuenta = async () => {
   // El comprobante animado se abre en un marco aislado: no puede tocar la página ni la sesión.
   const dialogo = $<HTMLDialogElement>('comp-dialogo');
   $('comp-cerrar').addEventListener('click', () => dialogo.close());
-  dialogo.addEventListener('close', () => { $<HTMLIFrameElement>('comp-marco').srcdoc = ''; });
-  const abrirComprobante = async (c: Comprobante) => {
-    const { htmlComprobanteDigital } = await import('./comprobanteDigital');
+  dialogo.addEventListener('close', () => { renovarMarco('comp-marco'); });
+  let abierto: ReturnType<typeof datosDe> | null = null;
+  const datosDe = (c: Comprobante) => {
     const suelto = (producto: string, importe: number) => ({ producto, kg: null, precioKg: null, importe });
     const deCuenta = c.ajustes.filter((x) => DE_CUENTA.includes(x.tipo));
     const filas = c.renglones.length
@@ -204,23 +265,34 @@ export const iniciarCuenta = async () => {
         ...(deCuenta.length ? [suelto('Total de la venta', c.total), ...deCuenta.map((x) => suelto(rotulo(x), x.monto))] : []),
       ]
       : [suelto('Venta', c.total)];
-    $<HTMLIFrameElement>('comp-marco').srcdoc = htmlComprobanteDigital(
-      { cliente: cuenta?.cliente || cuenta?.local || '', numero: c.id.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase() || '—', fecha: fecha(c.fecha), total: c.aPagar ?? c.total, filas, saldo: null },
-      { logo: await logoComprobante(), fuentesCss: FUENTES, siempre: true },
-    );
+    return {
+      cliente: cuenta?.cliente || cuenta?.local || '', numero: c.id.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase() || '—',
+      fecha: fechaCorta(c.fecha), total: c.aPagar ?? c.total, filas, saldo: null,
+    };
+  };
+  const abrirComprobante = async (c: Comprobante) => {
+    const { htmlComprobanteDigital } = await import('./comprobanteDigital');
+    abierto = datosDe(c);
+    renovarMarco('comp-marco', { srcdoc: htmlComprobanteDigital(abierto, { logo: await logoComprobante(), fuentesCss: FUENTES, siempre: true }) });
     dialogo.showModal();
   };
+  $('comp-guardar').addEventListener('click', async () => {
+    if (!abierto) return;
+    const b = $<HTMLButtonElement>('comp-guardar');
+    b.disabled = true; b.textContent = 'Guardando…';
+    try {
+      await (await import('./guardar')).guardarComprobante(abierto, await logoComprobante());
+      b.textContent = 'Guardado ✓';
+    } catch { b.textContent = 'No se pudo. Probar de nuevo'; } finally {
+      b.disabled = false;
+      window.setTimeout(() => { b.textContent = 'Guardar'; }, 4000);
+    }
+  });
   const dibujarComprobante = (c: Comprobante) => {
     const li = el('li', 'cuenta__item');
-    const cab = el('header');
-    cab.append(el('span', undefined, fecha(c.fecha)), el('span', undefined, pesos(c.aPagar ?? c.total)));
-    li.append(cab);
-    if (c.anulada) li.append(el('span', 'cuenta__etq cuenta__etq--anulada', 'Anulado'));
-    if (c.renglones.length) li.append(el('p', 'cuenta__nota', c.renglones.map((x) => x.producto).join(', ')));
-    const ver = el('button', 'cuenta__accion', 'Ver comprobante');
-    ver.type = 'button';
-    ver.addEventListener('click', () => { abrirComprobante(c).catch(falla); });
-    li.append(ver);
+    li.append(el('strong', undefined, fecha(c.fecha)), el('span', 'cuenta__monto', pesos(c.aPagar ?? c.total)));
+    if (c.anulada) li.append(el('p', 'cuenta__anulado', 'Anulado'));
+    li.append(el('p', undefined, c.renglones.map((x) => x.producto).join(', ')), boton('Ver comprobante', () => { abrirComprobante(c).catch(falla); }));
     return li;
   };
 
@@ -236,72 +308,76 @@ export const iniciarCuenta = async () => {
   // ── Chat ──
   // Botones para no tener que escribir: al empezar, lo más pedido; después, las opciones numeradas que manda el bot.
   let ocupado = false;
-  const botones = (opciones: [string, () => void][]) => {
-    $('chat-opciones').replaceChildren(...opciones.map(([texto, accion]) => {
-      const b = el('button', 'chat__op', texto); b.type = 'button'; b.addEventListener('click', accion); return b;
-    }));
-  };
+  let enMenu = true;
   const alMenu = () => {
-    const vinculada = cuenta?.estado === 'vinculada';
-    botones([
-      ['Hacer un pedido', () => void mandar('1', 'Hacer un pedido')],
-      ...(vinculada ? [['Repetir el último', () => void repetirUltimo()] as [string, () => void]] : []),
-      ['Pedir presupuesto', () => void mandar('2', 'Pedir presupuesto')],
-      ['Hablar con una persona', () => void mandar('7', 'Hablar con una persona')],
-    ]);
+    $('chat-opciones').replaceChildren(
+      boton('Hacer un pedido', () => void mandar('1', 'Hacer un pedido')),
+      ...(cuenta?.estado === 'vinculada' ? [boton('Repetir el último pedido', () => void repetirUltimo())] : []),
+      boton('Hablar con una persona', () => void mandar('7', 'Hablar con una persona')),
+    );
   };
+  const NUMERADA = /^(\d)\. (.+)$/gm;
   const opcionesDe = (texto: string, estado: string) => {
-    if (estado === 'menu') return alMenu();
-    const numeradas = [...texto.matchAll(/^(\d)\. (.+)$/gm)].map((m): [string, () => void] => [m[2], () => void mandar(m[1], m[2])]);
-    botones([...numeradas, ['Volver al menú', () => void mandar('menú', 'Volver al menú')]]);
+    enMenu = estado === 'menu';
+    if (enMenu) return alMenu();
+    $('chat-opciones').replaceChildren(
+      ...[...texto.matchAll(NUMERADA)].map((m) => boton(m[2], () => void mandar(m[1], m[2]))),
+      boton('Empezar de nuevo', () => void mandar('menú', 'Empezar de nuevo')),
+    );
   };
+  /** Las opciones numeradas se muestran como botones: en la charla sobran. */
+  const limpio = (t: string) => t.replace(NUMERADA, '').replace(/^Respondé con el número.*$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
   const burbuja = (texto: string, mio: boolean, extra = '') => {
     const m = el('div', `chat__m${mio ? ' chat__m--yo' : ''}${extra}`, texto);
     $('chat-msgs').append(m); $('chat-msgs').scrollTop = $('chat-msgs').scrollHeight;
     return m;
   };
   const mensaje = (m: Mensaje) => {
-    const b = burbuja(m.texto, m.de === 'cliente');
+    const b = burbuja(m.de === 'bot' ? limpio(m.texto) : m.texto, m.de === 'cliente');
     b.title = hora(m.en);
     if (!m.comprobanteId) return;
-    const ver = el('button', 'cuenta__accion chat__comp', 'Ver comprobante');
-    ver.type = 'button';
-    ver.addEventListener('click', () => { api.comprobante(m.comprobanteId!).then(abrirComprobante).catch(falla); });
-    b.append(ver);
+    b.append(boton('Ver comprobante', () => verMensaje(m)));
   };
   // Al volver a la página después de un minuto se fija si llegó algo nuevo (por ejemplo, un comprobante).
   let ultimoVisto = '';
   let leido = 0;
   document.addEventListener('visibilitychange', async () => {
-    if (document.hidden || ocupado || raiz.dataset.vista !== 'panel' || Date.now() - leido < 60_000) return;
+    if (document.hidden || ocupado || !['inicio', ...SECCIONES].includes(actual) || Date.now() - leido < 60_000) return;
     leido = Date.now();
     const de = cuenta;
     try {
       const nueva = await api.miCuenta();
-      if (ocupado || cuenta !== de) return;
+      if (ocupado || !cuenta || cuenta !== de) return;
       const nuevos = (nueva.historial || []).filter((m) => m.comprobanteId && m.en > ultimoVisto);
       nuevos.forEach(mensaje);
+      cuenta.historial = nueva.historial;
+      marcarNuevo();
       if (nuevos.length) ultimoVisto = nuevos[nuevos.length - 1].en;
     } catch { /* se vuelve a intentar la próxima vez */ }
   });
   /** `texto` es lo que entiende el bot; `visto`, lo que se muestra en la charla. Devuelve false si falló. */
-  const mandar = async (texto: string, visto = texto) => {
+  const mandar = async (texto: string, visto = texto, callado = false) => {
     if (ocupado) return false;
     ocupado = true;
     aviso('cuenta-error');
     burbuja(visto, true);
-    const espera = burbuja('Escribiendo…', false, ' chat__m--espera');
+    const espera = burbuja('Un momento…', false, ' chat__m--espera');
+    $('chat-opciones').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     try {
       const r = await api.chat(texto);
       espera.remove();
-      r.respuestas.forEach((x) => burbuja(x, false));
+      if (!callado) r.respuestas.map(limpio).filter(Boolean).forEach((x) => burbuja(x, false));
       opcionesDe(r.respuestas.join('\n'), r.estado);
       return true;
-    } catch (e) { espera.remove(); falla(e); return false; } finally { ocupado = false; }
+    } catch (e) {
+      espera.remove(); falla(e);
+      $('chat-opciones').querySelectorAll('button').forEach((b) => { b.disabled = false; });
+      return false;
+    } finally { ocupado = false; }
   };
   const repetirPedido = async (p: Pedido) => {
     // Si había algo a medias se vuelve al menú, para que no se mezcle.
-    if (await mandar('menú', 'Quiero repetir un pedido')) await mandar(p.renglones.join('\n'));
+    if (await mandar('menú', 'Quiero pedir lo mismo', true)) await mandar(p.renglones.join('\n'));
   };
   const repetirUltimo = async () => {
     try {
@@ -321,32 +397,31 @@ export const iniciarCuenta = async () => {
 
   const cargarPanel = async () => {
     cuenta = await api.miCuenta();
-    if (!cuenta.registrada) return vista('registro');
+    if (!cuenta.registrada) { vista('registro'); return mostrarPaso(0); }
     const vinculada = cuenta.estado === 'vinculada';
     $('panel-local').textContent = cuenta.cliente || cuenta.local || '';
-    $('panel-quien').textContent = cuenta.nombre ? `Hola, ${cuenta.nombre}` : '';
     $('panel-pendiente').hidden = cuenta.estado !== 'pendiente';
     const bloqueada = cuenta.estado === 'bloqueada';
     $('panel-bloqueada').hidden = !bloqueada;
-    $('panel-secciones').hidden = bloqueada;
-    $('totales').hidden = !vinculada;
+    raiz.querySelectorAll<HTMLElement>('[data-activa]').forEach((b) => { b.hidden = bloqueada; });
     raiz.querySelectorAll<HTMLElement>('[data-vinculada]').forEach((b) => { b.hidden = !vinculada; });
-    if (vinculada && cuenta.resumen) {
-      $('t-curso').textContent = String(cuenta.resumen.pedidosEnCurso);
-      $('t-comprobantes').textContent = String(cuenta.resumen.comprobantesDelMes);
-      $('t-comprado').textContent = pesos(cuenta.resumen.compradoDelMes);
+    const { resumen } = cuenta;
+    if (vinculada && resumen) {
+      const n = resumen.pedidosEnCurso;
+      $('t-curso').textContent = n ? `${n} en camino o preparándose` : '';
+      $('t-comprobantes').textContent = resumen.comprobantesDelMes ? `${resumen.comprobantesDelMes} este mes` : '';
+      $('t-comprado').textContent = `Este mes compraste ${pesos(resumen.compradoDelMes)}.`;
     }
     $('chat-msgs').replaceChildren();
     const previos = cuenta.historial || [];
     ultimoVisto = previos.at(-1)?.en || '';
     leido = Date.now();
-    if (!previos.length) burbuja('¡Hola! Contame qué necesitás. Podés escribir tu pedido con tus palabras o tocar una opción.', false);
+    if (!previos.length) burbuja('¡Hola! Escribí tu pedido o tocá un botón.', false);
     previos.forEach(mensaje);
     opcionesDe(previos.length ? previos[previos.length - 1].texto : '', cuenta.chatEstado || 'menu');
     // Al cambiar de persona no puede quedar nada en pantalla de la anterior.
     pedidos.reiniciar(); comprobantes.reiniciar();
-    tab('chat');
-    vista('panel');
+    alInicio();
   };
 
   api.alCambiarSesion(async (sesion) => {
