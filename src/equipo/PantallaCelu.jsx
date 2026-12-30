@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { soltarReemplazadas, TarjetaAccionApp, TextoRico } from 'mireparto-react/src/compartido/gerente.js';
+import { IconMic, NotaDeVoz, soltarReemplazadas, TarjetaAccionApp, TextoRico, useNotaDeVoz } from 'mireparto-react/src/compartido/gerente.js';
 import QueHacerConComprobante from './QueHacerConComprobante';
-import useDictado from './useDictado';
 import { boletaIdDeAccion, sumarDictado } from './comprobanteCelu';
 import { armarPedido, LIBRE, OTRAS, PRINCIPALES } from './tareas';
 import { CLAVE_CHARLA } from './charlaGuardada';
@@ -26,18 +25,14 @@ const mensajeDeError = (err) => {
   return err?.message || 'Algo salió mal. Probá de nuevo.';
 };
 
-const IconMic = () => (
-  <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-6a3.5 3.5 0 0 0-7 0v6A3.5 3.5 0 0 0 12 15Zm6-3.5a1 1 0 1 0-2 0 4 4 0 0 1-8 0 1 1 0 1 0-2 0 6 6 0 0 0 5 5.91V20H9.5a1 1 0 1 0 0 2h5a1 1 0 1 0 0-2H13v-2.59A6 6 0 0 0 18 11.5Z" /></svg>
-);
-
 const esPendiente = (a) => a.tipo === 'app' && ['pendiente', 'trabajando', 'error'].includes(a.estado);
 
 /**
  * Asistente para el celular: pantalla completa, sin menús.
  * Es la misma lógica y las mismas tarjetas que el asistente de la compu; cambia solo cómo se maneja.
- * `chat({ mensajes, pantalla })` devuelve { texto, acciones }.
+ * `chat({ mensajes, pantalla })` devuelve { texto, acciones }. `interpretar({ audio, mime })` devuelve { texto }: sin él, no hay micrófono.
  */
-const PantallaCelu = ({ chat, alSalir }) => {
+const PantallaCelu = ({ chat, interpretar, alSalir }) => {
   const [mensajes, setMensajes] = useState(cargar);
   const [texto, setTexto] = useState('');
   const [tarea, setTarea] = useState(null); // lo que se eligió en el inicio, hasta que se manda
@@ -52,8 +47,8 @@ const PantallaCelu = ({ chat, alSalir }) => {
   const listaRef = useRef(null);
   const ultimoToque = useRef(0);
 
-  // Lo dictado queda escrito en la caja: la persona lo lee, lo corrige si hace falta y lo manda.
-  const dictado = useDictado({ alTerminar: (t) => setTexto((antes) => sumarDictado(antes, t)) });
+  // Lo hablado queda escrito en la caja: la persona lo lee, lo corrige si hace falta y lo manda.
+  const nota = useNotaDeVoz({ interpretar, alTexto: (t) => setTexto((antes) => sumarDictado(antes, t)) });
 
   const acciones = mensajes.flatMap((m) => m.acciones || []);
   const guardando = acciones.some((a) => a.estado === 'trabajando');
@@ -61,7 +56,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
   // Lo último que se pidió ya quedó hecho: abajo se ofrece terminar, sin competir con las opciones del comprobante.
   const hecho = !hayPendiente && (mensajes.at(-1)?.acciones || []).some((a) => a.tipo === 'app' && a.estado === 'ejecutada');
   // Sin elegir ningún botón también se puede pedir cualquier cosa: al hablar o escribir, el inicio deja lugar a eso.
-  const pidiendo = !mensajes.length && (tarea || (dictado.escuchando || escribiendo || texto ? LIBRE : null));
+  const pidiendo = !mensajes.length && (tarea || (nota.ocupado || escribiendo || texto ? LIBRE : null));
   const enInicio = !mensajes.length && !pidiendo;
 
   useEffect(() => {
@@ -127,14 +122,14 @@ const PantallaCelu = ({ chat, alSalir }) => {
     setMensajes((prev) => prev.map((m) => ({ ...m, acciones: (m.acciones || []).map((a) => (a.id === id ? { ...a, ...cambios, ...(cambios.estado === 'ejecutada' ? { reciente: true } : {}) } : a)) })));
 
   const irAlInicio = () => {
-    dictado.descartar();
+    nota.cancelar();
     setMensajes([]); setTexto(''); setTarea(null); setMasCosas(false); setEscribiendo(false); setCambiando(false); setPreguntaSalir(false);
   };
   const elegir = (t) => (t.directo ? enviar(t.pedido) : setTarea(t));
 
-  const conCaja = escribiendo || !!texto || !dictado.disponible;
+  const conCaja = escribiendo || !!texto || !nota.disponible;
   // Con una tarjeta para confirmar, lo importante es la tarjeta: abajo queda un solo botón.
-  const soloCambiar = hayPendiente && !cambiando && !texto && !dictado.escuchando;
+  const soloCambiar = hayPendiente && !cambiando && !texto && !nota.ocupado;
 
   // Hay quien toca dos veces seguidas: el segundo toque no cuenta, porque caería en un botón que recién aparece.
   const sinDobleToque = (e) => {
@@ -198,7 +193,7 @@ const PantallaCelu = ({ chat, alSalir }) => {
             {pensando && <div className="as-pensando" role="status">Un momento…</div>}
             <div ref={finRef} />
           </div>
-          {faltaVer && !dictado.escuchando && (
+          {faltaVer && !nota.ocupado && (
             <button type="button" className="celu__bajar" onClick={() => listaRef.current?.scrollBy({ top: listaRef.current.clientHeight * 0.75, behavior: 'smooth' })}>Hay más abajo ↓</button>
           )}
         </div>
@@ -206,12 +201,9 @@ const PantallaCelu = ({ chat, alSalir }) => {
 
       {!pensando && !(enInicio && masCosas) && (
         <footer className="celu__pie">
-          {dictado.fallo && <p className="celu__escucho celu__escucho--rojo" role="alert">{dictado.fallo}</p>}
-          {dictado.escuchando ? (
-            <>
-              <p className="celu__escucho" role="status"><b>Te escucho…</b> {dictado.parcial}</p>
-              <button type="button" className="celu__grande celu__grande--rojo" onClick={dictado.parar}>Ya terminé</button>
-            </>
+          {nota.fallo && nota.estado === 'nada' && <p className="celu__escucho celu__escucho--rojo" role="alert">{nota.fallo}</p>}
+          {nota.ocupado ? (
+            <NotaDeVoz nota={nota} grande textoMandar="Ya terminé" />
           ) : soloCambiar ? (
             <button type="button" className="celu__segundo" disabled={guardando} onClick={() => setCambiando(true)}>Cambiar algo</button>
           ) : hecho ? (
@@ -226,15 +218,15 @@ const PantallaCelu = ({ chat, alSalir }) => {
               />
               <button type="submit" className="celu__grande" disabled={!texto.trim()}>Mandar</button>
               <div className="celu__par">
-                {dictado.disponible && <button type="button" className="celu__segundo" onClick={dictado.empezar}>{texto ? 'Agregar hablando' : 'Hablar'}</button>}
-                {(texto || dictado.disponible) && <button type="button" className="celu__segundo" onClick={() => { setTexto(''); setEscribiendo(false); }}>{texto ? 'Borrar' : 'Volver'}</button>}
+                {nota.disponible && <button type="button" className="celu__segundo" onClick={nota.empezar}>{texto ? 'Agregar hablando' : 'Hablar'}</button>}
+                {(texto || nota.disponible) && <button type="button" className="celu__segundo" onClick={() => { setTexto(''); setEscribiendo(false); }}>{texto ? 'Borrar' : 'Volver'}</button>}
               </div>
             </form>
           ) : (
             <>
               {enInicio && <p className="celu__rotulo celu__otra">O pedime cualquier otra cosa:</p>}
-              {dictado.disponible && <button type="button" className="celu__grande" onClick={dictado.empezar}><IconMic /> Tocá y hablá</button>}
-              <button type="button" className="celu__segundo" onClick={() => setEscribiendo(true)}>{dictado.disponible ? 'Prefiero escribir' : 'Escribir'}</button>
+              {nota.disponible && <button type="button" className="celu__grande" onClick={nota.empezar}><IconMic lado={32} /> Tocá y hablá</button>}
+              <button type="button" className="celu__segundo" onClick={() => setEscribiendo(true)}>{nota.disponible ? 'Prefiero escribir' : 'Escribir'}</button>
             </>
           )}
         </footer>
