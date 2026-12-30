@@ -1,7 +1,7 @@
 // La cuenta del cliente: ingreso, registro, inicio con botones grandes, y una pantalla para cada cosa.
 // Las listas se piden de a páginas, y solo cuando se abre su pantalla. Los textos de los datos van siempre con
 // textContent (nunca como HTML), para que nada de lo que venga de afuera pueda meter código en la página.
-import { textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
+import { enlaceNoSirve, sinSenal, textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -62,18 +62,33 @@ export const iniciarCuenta = async () => {
     actual = v;
     raiz.querySelectorAll<HTMLElement>('[data-vista]').forEach((e) => { e.hidden = e.dataset.vista !== v; });
     window.scrollTo(0, 0);
+    // Quien usa lector de pantalla se entera del cambio: el foco va al título de la pantalla nueva.
+    const titulo = raiz.querySelector<HTMLElement>(`[data-vista="${v}"] h1`);
+    if (titulo && v !== 'ingreso') { titulo.tabIndex = -1; titulo.focus({ preventScroll: true }); }
   };
   const abrir = (v: string) => {
     aviso('cuenta-error'); aviso('cuenta-ok');
-    if (actual === 'inicio') history.pushState({ cuenta: v }, '');
+    if (actual === 'inicio' || actual === 'ingreso') history.pushState({ cuenta: v }, '');
     vista(v);
     if (v === 'pedidos' && !pedidos.cargado) void pedidos.cargar(true);
     if (v === 'comprobantes' && !comprobantes.cargado) void comprobantes.cargar(true);
   };
   const SECCIONES = ['chat', 'pedidos', 'comprobantes'];
-  window.addEventListener('popstate', () => { if (SECCIONES.includes(actual)) alInicio(); });
-  raiz.querySelectorAll('[data-inicio]').forEach((b) => b.addEventListener('click', () => history.back()));
-  const aviso = (id: 'cuenta-error' | 'cuenta-ok', texto = '') => { const e = $(id); e.textContent = texto; e.hidden = !texto; };
+  const DE_INGRESO = ['entrar', 'crear', 'olvide', 'olvide-listo']; // cuelgan de la pantalla de ingreso
+  const atras = () => {
+    if (SECCIONES.includes(actual)) alInicio();
+    else if (DE_INGRESO.includes(actual)) {
+      if (sesionActual) return void alSesion();
+      aviso('cuenta-error'); aviso('cuenta-ok'); vista('ingreso');
+    }
+  };
+  window.addEventListener('popstate', atras);
+  // Si se llegó desde el enlace de un mail no hay paso anterior en la página: se vuelve sin tocar el historial.
+  raiz.querySelectorAll('[data-inicio]').forEach((b) => b.addEventListener('click', () => (history.state?.cuenta ? history.back() : atras())));
+  const aviso = (id: 'cuenta-error' | 'cuenta-ok', texto = '') => {
+    const e = $(id); e.textContent = texto; e.hidden = !texto;
+    if (texto) e.scrollIntoView({ block: 'nearest' }); // con el teclado abierto podría quedar arriba, fuera de la vista
+  };
   const falla = (e: unknown) => aviso('cuenta-error', textoDeError(e));
 
   // Con ?demo (solo en desarrollo) se usa un servidor de mentira para probar y sacar capturas.
@@ -82,40 +97,198 @@ export const iniciarCuenta = async () => {
     : (await import('./api')).crearApi();
 
   let cuenta: Cuenta | null = null;
-  let creando = false;
+  let mailActual = '';
+  let alEntrar = ''; // mensaje para mostrar apenas entra
 
   // ── Ingreso ──
-  $('entrar-google').addEventListener('click', async () => { aviso('cuenta-error'); try { await api.entrarConGoogle(); } catch (e) { falla(e); } });
-  $('alternar-crear').addEventListener('click', () => {
-    creando = !creando;
-    $('alternar-crear').textContent = creando ? 'Ya tengo cuenta: entrar' : 'Es mi primera vez: crear cuenta';
-    $('enviar-ingreso').textContent = creando ? 'Crear mi cuenta' : 'Entrar';
-    ($('form-ingreso').querySelector('[name=clave]') as HTMLInputElement).autocomplete = creando ? 'new-password' : 'current-password';
+  /** Marca un campo con su error al lado, y lleva ahí el cursor. Sin texto, lo borra. */
+  const malCampo = (campo: HTMLInputElement, texto = '') => {
+    const id = `mal-${campo.form?.id || ''}-${campo.name}`;
+    document.getElementById(id)?.remove();
+    const ayuda = (campo.getAttribute('aria-describedby') || '').split(' ').filter((x) => x && x !== id);
+    campo.removeAttribute('aria-invalid');
+    if (texto) {
+      const p = el('p', 'cuenta__mal', texto); p.id = id;
+      campo.closest('label')!.after(p);
+      campo.setAttribute('aria-invalid', 'true');
+      ayuda.unshift(id);
+      campo.focus();
+    }
+    if (ayuda.length) campo.setAttribute('aria-describedby', ayuda.join(' ')); else campo.removeAttribute('aria-describedby');
+    return false;
+  };
+  const campoEn = (form: string, nombre: string) => $<HTMLFormElement>(form).querySelector(`[name=${nombre}]`) as HTMLInputElement;
+  const mailDe = (form: string) => campoEn(form, 'mail').value.trim();
+  const MAL_ESCRITO = /@(gmail\.(con|co|cm|om)|gmai\.com|gmial\.com|gmal\.com|hotmail\.(con|co)|hotmial\.com|hotmal\.com|outlook\.con|yahoo\.con)$/i;
+  const mailSirve = (form: string) => {
+    const mail = mailDe(form);
+    if (!mail) return malCampo(campoEn(form, 'mail'), 'Escribí tu mail.');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) return malCampo(campoEn(form, 'mail'), 'Ese mail no está completo. Por ejemplo: ana@gmail.com');
+    if (MAL_ESCRITO.test(mail)) return malCampo(campoEn(form, 'mail'), 'Revisá cómo termina tu mail. Por ejemplo: @gmail.com o @hotmail.com');
+    return true;
+  };
+  const claveNuevaSirve = (form: string) => campoEn(form, 'clave').value.length >= 8
+    || malCampo(campoEn(form, 'clave'), 'La clave tiene que tener 8 letras o números, o más.');
+  /** Un formulario: valida, muestra que está trabajando y no deja mandar dos veces. */
+  const formulario = (id: string, accion: () => Promise<unknown>, sirve: () => boolean) => {
+    const form = $<HTMLFormElement>(id);
+    const b = form.querySelector('[type=submit]') as HTMLButtonElement;
+    form.querySelectorAll('input').forEach((c) => c.addEventListener('input', () => { if (c.getAttribute('aria-invalid')) malCampo(c); }));
+    form.addEventListener('submit', async (ev) => {
+      ev.preventDefault(); aviso('cuenta-error'); aviso('cuenta-ok');
+      form.querySelectorAll<HTMLInputElement>('input[name]').forEach((c) => malCampo(c));
+      if (b.disabled || !sirve()) return;
+      const texto = b.textContent;
+      b.disabled = true; b.textContent = 'Un momento…';
+      // La clave a la vista se tapa al mandar: así el celular ofrece guardarla.
+      const clave = form.querySelector<HTMLInputElement>('[name=clave]');
+      if (clave) clave.type = 'password';
+      try { await accion(); } catch (e) { falla(e); } finally {
+        b.disabled = false; b.textContent = texto;
+        if (clave) clave.type = form.querySelector<HTMLInputElement>('[data-ver-clave]')?.checked ? 'text' : 'password';
+      }
+    });
+  };
+  const vaciarClaves = () => ['form-entrar', 'form-crear', 'form-nueva'].forEach((f) => { campoEn(f, 'clave').value = ''; });
+  raiz.querySelectorAll<HTMLInputElement>('[data-ver-clave]').forEach((c) => c.addEventListener('change', () => {
+    (c.form!.querySelector('[name=clave]') as HTMLInputElement).type = c.checked ? 'text' : 'password';
+  }));
+  raiz.querySelectorAll('[data-google]').forEach((b) => b.addEventListener('click', async () => { aviso('cuenta-error'); try { await api.entrarConGoogle(); } catch (e) { falla(e); } }));
+  $('ir-entrar').addEventListener('click', () => abrir('entrar'));
+  $('ir-crear').addEventListener('click', () => abrir('crear'));
+  $('ir-olvide').addEventListener('click', () => {
+    const mail = mailDe('form-entrar');
+    if (mail && !mail.includes('@')) return aviso('cuenta-error', 'Si trabajás en La Trinidad, pedile a un gerente que te cambie la clave.');
+    campoEn('form-olvide', 'mail').value = mail;
+    abrir('olvide');
   });
-  $('mostrar-mail').addEventListener('click', () => {
-    $('form-ingreso').hidden = false; $('mostrar-mail').hidden = true;
-    ($('form-ingreso').querySelector('[name=mail]') as HTMLInputElement).focus();
+  formulario('form-entrar', () => api.entrarConMail(mailDe('form-entrar'), campoEn('form-entrar', 'clave').value), () => {
+    if (!mailDe('form-entrar')) return malCampo(campoEn('form-entrar', 'mail'), 'Escribí tu mail.');
+    return !!campoEn('form-entrar', 'clave').value || malCampo(campoEn('form-entrar', 'clave'), 'Escribí tu clave.');
   });
-  $('ver-clave').addEventListener('change', (ev) => {
-    ($('form-ingreso').querySelector('[name=clave]') as HTMLInputElement).type = (ev.target as HTMLInputElement).checked ? 'text' : 'password';
+  formulario('form-crear', async () => {
+    try { await api.crearConMail(mailDe('form-crear'), campoEn('form-crear', 'clave').value); } catch (e) {
+      if ((e as { code?: string })?.code !== 'auth/email-already-in-use') throw e;
+      campoEn('form-entrar', 'mail').value = mailDe('form-crear');
+      abrir('entrar');
+      aviso('cuenta-error', 'Ese mail ya tiene una cuenta. Escribí tu clave, o tocá “Me olvidé la clave”.');
+    }
+  }, () => mailSirve('form-crear') && claveNuevaSirve('form-crear'));
+
+  // ── Olvidé la clave ──
+  /** Después de mandar un mail hay que esperar un poco para pedir otro. */
+  const esperarPara = (id: string) => {
+    const b = $<HTMLButtonElement>(id);
+    if (b.disabled) return;
+    const texto = b.textContent; let faltan = 30;
+    const mostrar = () => { b.textContent = `Mandar de nuevo en ${faltan} segundos`; };
+    b.disabled = true; mostrar();
+    const t = window.setInterval(() => {
+      faltan -= 1; mostrar();
+      if (faltan <= 0) { window.clearInterval(t); b.disabled = false; b.textContent = texto; }
+    }, 1000);
+  };
+  const pedirClave = async () => {
+    const mail = mailDe('form-olvide');
+    await api.recuperarClave(mail);
+    $('olvide-mail').textContent = mail;
+    if (actual !== 'olvide-listo') abrir('olvide-listo');
+    esperarPara('olvide-otra');
+  };
+  formulario('form-olvide', pedirClave, () => mailSirve('form-olvide'));
+  $('olvide-otra').addEventListener('click', async () => {
+    aviso('cuenta-error');
+    try { await pedirClave(); aviso('cuenta-ok', 'Te lo mandamos de nuevo.'); } catch (e) { falla(e); }
   });
-  $('form-ingreso').addEventListener('submit', async (ev) => {
-    ev.preventDefault(); aviso('cuenta-error');
-    const f = new FormData(ev.target as HTMLFormElement);
-    const mail = String(f.get('mail') || '').trim(); const clave = String(f.get('clave') || '');
-    if (!mail || clave.length < 8) return aviso('cuenta-error', 'Escribí tu mail y una clave de al menos 8 caracteres.');
-    if (creando && !mail.includes('@')) return aviso('cuenta-error', 'Para crear tu cuenta hace falta un mail.');
-    try { await api.entrarConMail(mail, clave, creando); } catch (e) { falla(e); }
+
+  // ── Enlaces de los mails: /cuenta?mode=resetPassword&oobCode=… (los arma Firebase) ──
+  const params = new URLSearchParams(location.search);
+  let enlace = params.get('mode') && params.get('oobCode') ? { modo: params.get('mode')!, codigo: params.get('oobCode')! } : null;
+  let enEnlace = !!enlace; // mientras se atiende el enlace, el ingreso no cambia de pantalla por su cuenta
+  let sesionActual: { mail: string } | null | undefined; // undefined: todavía no se sabe
+  const soltarEnlace = () => {
+    enlace = null;
+    ['mode', 'oobCode', 'apiKey', 'lang', 'continueUrl'].forEach((k) => params.delete(k));
+    history.replaceState(null, '', location.pathname + (params.size ? `?${params}` : ''));
+  };
+  const abrirEnlace = async () => {
+    const { modo, codigo } = enlace!;
+    try {
+      if (modo === 'resetPassword') {
+        const mail = await api.mailDelEnlace(codigo);
+        $('nueva-mail').textContent = mail; campoEn('form-nueva', 'mail').value = mail;
+        return vista('clave-nueva');
+      }
+      await api.confirmarMail(codigo);
+      soltarEnlace();
+      vista('mail-confirmado');
+    } catch (e) {
+      if (!enlaceNoSirve(e)) return noAnda(e, () => void abrirEnlace());
+      $('vencido-otro').hidden = modo !== 'resetPassword'; // el de confirmar se vuelve a pedir desde adentro
+      soltarEnlace();
+      vista('enlace-vencido');
+    }
+  };
+  formulario('form-nueva', async () => {
+    const mail = mailDe('form-nueva'); const clave = campoEn('form-nueva', 'clave').value;
+    try { await api.cambiarClave(enlace!.codigo, clave); } catch (e) {
+      if (!enlaceNoSirve(e)) throw e;
+      soltarEnlace();
+      return vista('enlace-vencido');
+    }
+    soltarEnlace();
+    enEnlace = false;
+    alEntrar = 'Listo, ya tenés tu clave nueva.';
+    try { await api.entrarConMail(mail, clave); } catch (e) {
+      // La clave ya se cambió: solo falta entrar.
+      alEntrar = '';
+      campoEn('form-entrar', 'mail').value = mail;
+      vista('entrar');
+      aviso('cuenta-ok', 'Listo, ya cambiaste la clave. Ahora entrá.');
+      if (sinSenal(e)) falla(e);
+    }
+  }, () => claveNuevaSirve('form-nueva'));
+  $('vencido-otro').addEventListener('click', () => { enEnlace = false; abrir('olvide'); });
+  raiz.querySelectorAll('[data-ingreso]').forEach((b) => b.addEventListener('click', () => {
+    enEnlace = false;
+    if (history.state?.cuenta) history.back(); else if (sesionActual !== undefined) void alSesion();
+  }));
+
+  // ── Sin internet, o el servidor no contesta: se dice y se prueba de nuevo, sin sacarlo de su cuenta ──
+  let reintentar = () => location.reload();
+  const noAnda = (e: unknown, otra: () => void) => {
+    const senal = sinSenal(e);
+    $('senal-titulo').textContent = senal ? 'No hay internet' : 'Algo no anduvo';
+    $('senal-texto').textContent = senal ? 'Fijate la señal o el wifi y probá de nuevo.' : textoDeError(e);
+    raiz.querySelectorAll<HTMLElement>('[data-vista="sin-senal"] [data-salir]').forEach((b) => { b.hidden = !sesionActual; });
+    reintentar = otra;
+    vista('sin-senal');
+  };
+  $('senal-otra').addEventListener('click', () => { vista('cargando'); reintentar(); });
+
+  raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => { api.salir().catch(falla); }));
+
+  // ── Confirmar el mail (solo si un gerente lo prendió en Mi Reparto) ──
+  const pedirConfirmacion = async () => {
+    $('verificar-mail').textContent = mailActual;
+    vista('verificar');
+    const marca = `lt_mail_enviado_${mailActual}`;
+    try { if (sessionStorage.getItem(marca)) return; sessionStorage.setItem(marca, '1'); } catch { /* sin memoria: se manda */ }
+    try { await api.mandarConfirmacion(); esperarPara('reenviar'); } catch (e) { try { sessionStorage.removeItem(marca); } catch { /* nada */ } falla(e); }
+  };
+  $('reenviar').addEventListener('click', async () => {
+    aviso('cuenta-error');
+    try { await api.mandarConfirmacion(); aviso('cuenta-ok', 'Te lo mandamos de nuevo.'); esperarPara('reenviar'); } catch (e) { falla(e); }
   });
-  $('olvide').addEventListener('click', async () => {
-    const mail = String((($('form-ingreso').querySelector('[name=mail]') as HTMLInputElement).value || '')).trim();
-    if (!mail) return aviso('cuenta-error', 'Escribí tu mail arriba y volvé a tocar acá.');
-    if (!mail.includes('@')) return aviso('cuenta-error', 'Si trabajás en La Trinidad, pedile a un gerente que te cambie la clave.');
-    try { await api.recuperarClave(mail); aviso('cuenta-ok', 'Si ese mail tiene cuenta, te mandamos un enlace para cambiar la clave.'); } catch (e) { falla(e); }
-  });
-  raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => api.salir()));
-  $('reenviar').addEventListener('click', async () => { try { await api.reenviarVerificacion(); aviso('cuenta-ok', 'Listo, te lo mandamos de nuevo.'); } catch (e) { falla(e); } });
-  $('ya-verifique').addEventListener('click', () => location.reload());
+  const yaConfirmo = async (callado = false) => {
+    aviso('cuenta-error'); aviso('cuenta-ok');
+    try {
+      if (await api.mailConfirmado()) await cargarPanel();
+      else if (!callado) aviso('cuenta-error', 'Todavía no está confirmado. Abrí el mail y tocá el botón o el enlace.');
+    } catch (e) { if (!callado) falla(e); }
+  };
+  $('ya-verifique').addEventListener('click', () => void yaConfirmo());
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && actual === 'verificar') void yaConfirmo(true); });
 
   // ── Registro: una pregunta por vez ──
   const pasos = [...$('form-registro').querySelectorAll<HTMLElement>('[data-paso]')];
@@ -137,7 +310,7 @@ export const iniciarCuenta = async () => {
     const valor = campoDe(paso).value.trim();
     const digitos = valor.replace(/\D/g, '').length;
     const sirve = paso === 3 ? digitos >= 8 && digitos <= 15 && /^[\d\s()+-]+$/.test(valor) : valor.length >= (paso === 2 ? 5 : 2);
-    if (!sirve) return aviso('cuenta-error', FALTA[paso]);
+    if (!malCampo(campoDe(paso), sirve ? '' : FALTA[paso]) && !sirve) return;
     if (paso < pasos.length - 1) return mostrarPaso(paso + 1);
     const [nombre, local, direccion, telefono] = pasos.map((_, i) => campoDe(i).value.trim());
     const boton = $<HTMLButtonElement>('registro-seguir');
@@ -399,6 +572,8 @@ export const iniciarCuenta = async () => {
 
   const cargarPanel = async () => {
     cuenta = await api.miCuenta();
+    if (cuenta.faltaMail && await api.mailConfirmado()) cuenta = await api.miCuenta();
+    if (cuenta.faltaMail) return pedirConfirmacion();
     // El equipo entra por la misma puerta, pero su parte está en otra página: un cliente nunca la baja.
     if (cuenta.equipo) { location.replace('/equipo'); return; }
     if (!cuenta.registrada) { vista('registro'); return mostrarPaso(0); }
@@ -428,11 +603,21 @@ export const iniciarCuenta = async () => {
     alInicio();
   };
 
-  api.alCambiarSesion(async (sesion) => {
+  const alSesion = async () => {
+    const sesion = sesionActual;
     aviso('cuenta-error'); aviso('cuenta-ok');
     if (!sesion) { cuenta = null; dialogo.close(); mapa.close(); $('chat-msgs').replaceChildren(); pedidos.reiniciar(); comprobantes.reiniciar(); return vista('ingreso'); }
-    if (!sesion.verificado) return vista('verificar');
+    mailActual = sesion.mail;
     vista('cargando');
-    try { await cargarPanel(); } catch (e) { falla(e); vista('ingreso'); }
+    try {
+      await cargarPanel();
+      vaciarClaves();
+      if (alEntrar) { aviso('cuenta-ok', alEntrar); alEntrar = ''; }
+    } catch (e) { noAnda(e, () => void alSesion()); }
+  };
+  api.alCambiarSesion((sesion) => {
+    sesionActual = sesion;
+    if (!enEnlace) void alSesion();
   });
+  if (enlace) void abrirEnlace();
 };
