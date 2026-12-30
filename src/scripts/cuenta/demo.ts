@@ -1,4 +1,4 @@
-// Servidor de MENTIRA, solo para desarrollo (?demo=vinculada | pendiente | nueva | login | bloqueada | largo). No se incluye en la página publicada.
+// Servidor de MENTIRA, solo para desarrollo (?demo=vinculada | pendiente | nueva | login | bloqueada | largo | mail). No se incluye en la página publicada.
 // Los datos son inventados.
 import type { Api, Comprobante, Cuenta, Filtros, Pagina, Pedido } from './api';
 
@@ -31,7 +31,7 @@ export const crearApiDemo = (modo: string): Api => {
   let sesion = modo !== 'login';
   let registrada = modo !== 'nueva';
   let oyente: Parameters<Api['alCambiarSesion']>[0] = () => {};
-  const avisar = () => oyente(sesion ? { mail: 'ana@ejemplo.com', verificado: true } : null);
+  const avisar = () => oyente(sesion ? { mail: 'ana@ejemplo.com' } : null);
   const historial = ['vinculada', 'largo'].includes(modo) ? [
     { de: 'cliente' as const, texto: 'Hola, quiero repetir el último pedido', en: '2026-12-29T13:05:00Z' },
     { de: 'bot' as const, texto: 'Tu último pedido fue:\n• 10 kg Bondiola\n• 5 kg Pechito\n\n¿Lo repito para el próximo reparto?', en: '2026-12-29T13:05:02Z' },
@@ -41,11 +41,16 @@ export const crearApiDemo = (modo: string): Api => {
   return {
     alCambiarSesion: (cb) => { oyente = cb; setTimeout(avisar, 100); },
     entrarConGoogle: async () => { sesion = true; avisar(); },
-    entrarConMail: async () => { sesion = true; avisar(); return { hayQueVerificar: false }; },
-    reenviarVerificacion: async () => {},
+    entrarConMail: async (_m, clave) => { if (clave === 'equivocada') throw { code: 'auth/invalid-credential' }; sesion = true; avisar(); },
+    crearConMail: async (mail) => { if (mail.startsWith('existe')) throw { code: 'auth/email-already-in-use' }; registrada = false; sesion = true; avisar(); },
+    mandarConfirmacion: async () => {},
+    mailConfirmado: async () => false,
     recuperarClave: async () => {},
+    mailDelEnlace: async (codigo) => { if (codigo === 'vencido') throw { code: 'auth/expired-action-code' }; return 'ana@ejemplo.com'; },
+    cambiarClave: async () => {},
+    confirmarMail: async (codigo) => { if (codigo === 'vencido') throw { code: 'auth/invalid-action-code' }; },
     salir: async () => { sesion = false; avisar(); },
-    miCuenta: () => demora<Cuenta>(!registrada ? { registrada: false } : {
+    miCuenta: () => demora<Cuenta>(modo === 'mail' ? { registrada: false, faltaMail: true } : !registrada ? { registrada: false } : {
       registrada: true, estado: modo === 'pendiente' || modo === 'bloqueada' ? modo : 'vinculada', nombre: 'Ana', local: 'Carnicería Ana', direccion: 'Calle Falsa 123, CABA', telefono: '1155551234',
       emailVerificado: true, historial,
       ...(modo === 'pendiente' ? {} : { cliente: modo === 'largo' ? 'Restaurante y Parrilla Los Hermanos de la Costa Atlántica S.R.L.' : 'Carnicería Ana', resumen: { pedidosEnCurso: 2, comprobantesDelMes: 7, compradoDelMes: modo === 'largo' ? 128843250.55 : 1843250 } }),
