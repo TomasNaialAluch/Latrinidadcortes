@@ -17,14 +17,22 @@ const Espera = ({ children = 'Un momento…' }) => <Pantalla titulo="La Trinidad
 const Salir = () => <div className="ce-salir"><Boton clase="chico" onClick={salir}>Salir de mi cuenta</Boton></div>;
 
 function Equipo() {
-  const { user, loading, revisandoAcceso, sinAcceso, acceso, error } = useFirebase();
+  const { user, loading, revisandoAcceso, sinAcceso, sesionCerrada, acceso, error } = useFirebase();
   const [elegido, setElegido] = useState(null);
   const [params] = useSearchParams();
   // Se ingresa siempre por /cuenta: quien no ingresó, salió o es un cliente, va ahí.
-  const afuera = !loading && !error && (!user || user.isAnonymous);
+  const afuera = !loading && !error && !sesionCerrada && (!user || user.isAnonymous);
   useEffect(() => { if (afuera) window.location.replace('/cuenta'); }, [afuera]);
 
   if (error) return <Espera>No se pudo conectar. Fijate si hay señal y volvé a abrir la página.</Espera>;
+  if (sesionCerrada) {
+    return (
+      <Pantalla titulo="La Trinidad">
+        <p className="ce-titulo">Un gerente cerró tu sesión en este aparato.</p>
+        <Boton clase="fuerte" onClick={() => window.location.assign('/cuenta')}>Volver a entrar</Boton>
+      </Pantalla>
+    );
+  }
   if (loading || afuera || revisandoAcceso) return <Espera />;
   if (sinAcceso) {
     return (
@@ -76,7 +84,7 @@ function Equipo() {
 }
 
 createRoot(document.getElementById('equipo')).render(
-  <FirebaseProvider>
+  <FirebaseProvider app="trinidad">
     <BrowserRouter>
       {ES_PRUEBA && <div className="ce-prueba" role="note">Prueba: datos de mentira</div>}
       <Equipo />
