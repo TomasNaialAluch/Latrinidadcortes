@@ -12,6 +12,7 @@ export type Estado = 'pendiente' | 'vinculada' | 'bloqueada';
 export interface Mensaje { de: 'cliente' | 'bot'; texto: string; en: string; comprobanteId?: string }
 export interface Cuenta {
   registrada: boolean;
+  equipo?: boolean; // trabaja en La Trinidad: su lugar es /equipo
   estado?: Estado; nombre?: string; local?: string; direccion?: string; telefono?: string; emailVerificado?: boolean;
   cliente?: string;
   resumen?: { pedidosEnCurso: number; comprobantesDelMes: number; compradoDelMes: number };
@@ -64,6 +65,9 @@ const configuracion = () => {
   return c;
 };
 
+/** Los que trabajan acá entran con un usuario sin mail ("juan"). Es el dominio de src/utils/usuarioEquipo.js en Reparto. */
+export const mailDeIngreso = (t: string) => (t.includes('@') ? t : `${t.toLowerCase()}@equipo.latrinidad.invalid`);
+
 export const crearApi = (): Api => {
   const app = initializeApp(configuracion());
   const auth = getAuth(app);
@@ -95,7 +99,7 @@ export const crearApi = (): Api => {
         await sendEmailVerification(user);
         return { hayQueVerificar: true };
       }
-      const { user } = await signInWithEmailAndPassword(auth, mail, clave);
+      const { user } = await signInWithEmailAndPassword(auth, mailDeIngreso(mail), clave);
       return { hayQueVerificar: !user.emailVerified };
     },
     reenviarVerificacion: async () => { await sendEmailVerification(usuario()); },
@@ -115,9 +119,9 @@ export const crearApi = (): Api => {
 export const textoDeError = (e: unknown): string => {
   const codigo = String((e as { code?: string })?.code || '');
   const tabla: Record<string, string> = {
-    'auth/invalid-credential': 'El mail o la clave no son correctos.',
-    'auth/wrong-password': 'El mail o la clave no son correctos.',
-    'auth/user-not-found': 'El mail o la clave no son correctos.',
+    'auth/invalid-credential': 'El mail, el usuario o la clave no son correctos.',
+    'auth/wrong-password': 'El mail, el usuario o la clave no son correctos.',
+    'auth/user-not-found': 'El mail, el usuario o la clave no son correctos.',
     'auth/email-already-in-use': 'Ese mail ya tiene una cuenta. Probá ingresando.',
     'auth/weak-password': 'La clave tiene que tener al menos 8 caracteres.',
     'auth/invalid-email': 'Ese mail no es válido.',

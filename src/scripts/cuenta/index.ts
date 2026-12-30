@@ -104,11 +104,13 @@ export const iniciarCuenta = async () => {
     const f = new FormData(ev.target as HTMLFormElement);
     const mail = String(f.get('mail') || '').trim(); const clave = String(f.get('clave') || '');
     if (!mail || clave.length < 8) return aviso('cuenta-error', 'Escribí tu mail y una clave de al menos 8 caracteres.');
+    if (creando && !mail.includes('@')) return aviso('cuenta-error', 'Para crear tu cuenta hace falta un mail.');
     try { await api.entrarConMail(mail, clave, creando); } catch (e) { falla(e); }
   });
   $('olvide').addEventListener('click', async () => {
     const mail = String((($('form-ingreso').querySelector('[name=mail]') as HTMLInputElement).value || '')).trim();
     if (!mail) return aviso('cuenta-error', 'Escribí tu mail arriba y volvé a tocar acá.');
+    if (!mail.includes('@')) return aviso('cuenta-error', 'Si trabajás en La Trinidad, pedile a un gerente que te cambie la clave.');
     try { await api.recuperarClave(mail); aviso('cuenta-ok', 'Si ese mail tiene cuenta, te mandamos un enlace para cambiar la clave.'); } catch (e) { falla(e); }
   });
   raiz.querySelectorAll('[data-salir]').forEach((b) => b.addEventListener('click', () => api.salir()));
@@ -397,6 +399,8 @@ export const iniciarCuenta = async () => {
 
   const cargarPanel = async () => {
     cuenta = await api.miCuenta();
+    // El equipo entra por la misma puerta, pero su parte está en otra página: un cliente nunca la baja.
+    if (cuenta.equipo) { location.replace('/equipo'); return; }
     if (!cuenta.registrada) { vista('registro'); return mostrarPaso(0); }
     const vinculada = cuenta.estado === 'vinculada';
     $('panel-local').textContent = cuenta.cliente || cuenta.local || '';

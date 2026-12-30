@@ -16,7 +16,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <button class="cb cb--fuerte" type="button" id="entrar-google">Entrar con Google</button>
       <button class="cb" type="button" id="mostrar-mail" aria-expanded="false" aria-controls="form-ingreso">Entrar con mi mail y una clave</button>
       <form id="form-ingreso" novalidate hidden>
-        <label>Tu mail<input type="email" name="mail" autocomplete="email" required /></label>
+        <label>Tu mail o usuario<input type="text" inputmode="email" name="mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required /></label>
         <label>Tu clave<input type="password" name="clave" autocomplete="current-password" minlength="8" required /></label>
         <label class="cuenta__ver"><input type="checkbox" id="ver-clave" /> Mostrar la clave</label>
         <button class="cb cb--fuerte" type="submit" id="enviar-ingreso">Entrar</button>
