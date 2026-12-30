@@ -1,5 +1,6 @@
 import restaurants from '../data/clients/restaurants.json';
 import butchers from '../data/clients/butchers.json';
+import parrillas from '../data/clients/parrillas.json';
 
 export interface Client {
   id: string;
@@ -8,6 +9,7 @@ export interface Client {
   neighborhood: string;
   image: string;
   description: string;
+  logo?: boolean;
   address?: string;
   locations?: string[];
   sources?: string[];
@@ -20,6 +22,7 @@ export interface ClientGroup {
 }
 
 const groups: ClientGroup[] = [
+  { id: 'parrillas', title: 'Parrillas', clients: parrillas },
   { id: 'restaurants', title: 'Restaurantes', clients: restaurants },
   { id: 'butchers', title: 'Carnicerías', clients: butchers },
 ];

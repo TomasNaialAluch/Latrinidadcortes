@@ -1,0 +1,57 @@
+---
+import site from '../../../data/site.json';
+---
+<section class="trust" aria-label="Datos del frigorífico">
+  <ul class="trust__inner" data-reveal="up">
+    <li>
+      <strong>Más de 50 años</strong>
+      <span>de experiencia en la carne</span>
+    </li>
+    <li>
+      <strong>José E. Rodó 6341</strong>
+      <a href={site.mapsUrl} target="_blank" rel="noopener">Cómo llegar →</a>
+    </li>
+    <li>
+      <strong>Horario</strong>
+      {site.hours.map((line) => <span>{line}</span>)}
+    </li>
+    <li>
+      <strong><a href={`tel:${site.phoneLink}`}>{site.phone}</a></strong>
+      <a href={site.instagram} target="_blank" rel="noopener">Seguinos en Instagram →</a>
+    </li>
+  </ul>
+</section>
+<style>
+  .trust {
+    padding: 0 var(--space-md);
+  }
+
+  .trust__inner {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: var(--space-md);
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: var(--space-lg);
+    list-style: none;
+    background: var(--color-ink);
+    color: var(--color-white);
+  }
+
+  .trust li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    font-size: 0.9rem;
+  }
+
+  .trust strong {
+    font-size: 1.05rem;
+    text-transform: uppercase;
+  }
+
+  .trust a {
+    color: inherit;
+    text-underline-offset: 3px;
+  }
+</style>

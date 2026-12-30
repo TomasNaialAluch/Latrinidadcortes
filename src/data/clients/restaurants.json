@@ -6,7 +6,8 @@
     "neighborhood": "Palermo",
     "locations": ["Palermo Soho", "Palermo Hollywood", "V. Crespo / Palermo Viejo", "Abasto"],
     "image": "src/assets/clients/restaurants/kbbq.png",
-    "description": "Parrilla coreana con varias sedes en Palermo, de la mano de los mismos creadores de The Night Market. Propone un menú libre a la mesa con cortes de carne argentina marinados al estilo coreano (bulgogi, panceta, pollo picante), acompañados de banchan (platitos como kimchi, ensalada de papa y brotes de soja) y especialidades como mandú y tangsuyuk. Un lugar pensado para compartir en grupo, con muy buena valoración del público (4.8/5 en Restaurant Guru) por su atención y ambiente.",
+    "logo": true,
+    "description": "Parrilla coreana con varias sedes, de los creadores de The Night Market. Su menú libre a la mesa lleva cortes de carne argentina marinados al estilo coreano, como bulgogi y panceta, acompañados de banchan, mandú y tangsuyuk. Un lugar pensado para compartir en grupo.",
     "sources": [
       "https://www.kbbq.com.ar/",
       "https://restaurantguru.com/KBBQ-Parrilla-Coreana-V-Crespo-Buenos-Aires",
@@ -20,7 +21,8 @@
     "neighborhood": "Palermo Hollywood",
     "address": "Gorriti 5612",
     "image": "src/assets/clients/restaurants/the-night-market.png",
-    "description": "Restaurante temático que recrea la experiencia de un mercado nocturno asiático en pleno Palermo Hollywood, combinando cocina japonesa y coreana en un mismo espacio. Se destaca por su ambientación inmersiva y su carta variada (dumplings, pad thai, platos japoneses), con muy buena recepción del público: 4.4/5 de calificación y comentarios que resaltan el buen servicio y lo entretenido de la propuesta.",
+    "logo": true,
+    "description": "Restaurante que recrea un mercado nocturno asiático en Palermo Hollywood y combina cocina japonesa y coreana, con dumplings, pad thai y platos japoneses en un ambiente inmersivo.",
     "sources": [
       "https://www.tripadvisor.com/Restaurant_Review-g312741-d15613376-Reviews-The_Night_Market-Buenos_Aires_Capital_Federal_District.html",
       "https://buenosairesconnect.com/the-night-market-restaurante-asiatico-palermo-hollywood/"
@@ -33,6 +35,7 @@
     "neighborhood": "Puerto Madero",
     "address": "Av. Juan B. Justo 2060 (Puerto Madero)",
     "image": "src/assets/clients/restaurants/madero-tango.png",
+    "logo": true,
     "description": "Uno de los shows de tango con cena más reconocidos de Buenos Aires, ubicado en Puerto Madero con vista al río. Combina una puesta escénica de tango, flamenco, folclore y jazz con un servicio de cena de varios pasos de cocina local e internacional y vino argentino. Un clásico dentro del circuito turístico y gastronómico de la ciudad, elegido tanto por visitantes extranjeros como por porteños para ocasiones especiales.",
     "sources": [
       "https://www.tripadvisor.com/Restaurant_Review-g312741-d19378494-Reviews-Madero_Tango-Buenos_Aires_Capital_Federal_District.html",
@@ -46,7 +49,8 @@
     "neighborhood": "San Cristóbal",
     "address": "Gral. Urquiza 606",
     "image": "src/assets/clients/restaurants/el-trebol.jpg",
-    "description": "Bodegón de barrio en San Cristóbal, frente al Hospital Ramos Mejía. Funciona como restaurante, confitería y parrilla de lunes a sábado, desde el desayuno hasta la tarde, con platos caseros y porciones abundantes para compartir, como la milanesa a caballo o el bife encebollado con papas españolas. Tiene un ambiente familiar y muy buena valoración del público (4,7/5 en Google).",
+    "logo": true,
+    "description": "Bodegón de barrio en San Cristóbal, frente al Hospital Ramos Mejía. Funciona como restaurante, confitería y parrilla de lunes a sábado, con platos caseros y porciones abundantes para compartir, como la milanesa a caballo o el bife encebollado con papas españolas.",
     "sources": [
       "https://www.instagram.com/eltrebol_sancristobal/",
       "https://www.google.com/maps/search/El+Tr%C3%A9bol+General+Urquiza+606+CABA"

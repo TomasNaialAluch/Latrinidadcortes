@@ -1,0 +1,28 @@
+[
+  {
+    "id": "la-entranita",
+    "name": "La Entrañita",
+    "category": "Parrilla de barrio",
+    "neighborhood": "Monserrat",
+    "address": "Venezuela 883",
+    "image": "src/assets/clients/parrillas/la-entranita.jpg",
+    "description": "Parrilla de barrio en Monserrat, cerca de Plaza de Mayo y el Microcentro, con un salón sencillo y la parrilla al fondo. Sus fuertes son el vacío, la entraña y el asado banderita, además de bondiola y pechito de cerdo, con papas fritas o ensalada. Es un clásico del mediodía para vecinos y oficinistas, que abre de lunes a viernes.",
+    "sources": [
+      "https://salimos.club/lugar/33-la-entranita",
+      "https://noticiasargentinas.com/sociedad/una-parrillita-de-barrio-que-sobrevivio-a-la-pandemia-ofrece-dos-sandwiches-de-bondiola-con-fritas-por--4-400_a6643d99f54bd732ccf79c85b"
+    ]
+  },
+  {
+    "id": "la-banda",
+    "name": "Parrilla La Banda",
+    "category": "Parrilla y rotisería",
+    "neighborhood": "Almagro",
+    "address": "Sánchez de Bustamante 394",
+    "image": "src/assets/clients/parrillas/la-banda.jpg",
+    "description": "Parrilla y rotisería de barrio en Sánchez de Bustamante 394, de ambiente casero y atención cordial. Ofrece parrillada, asado, churrasco, ribs, choripán y sándwich de bondiola, además de empanadas, milanesas y pastas. Abre de lunes a domingo, desde el mediodía hasta la madrugada, con mesas en la vereda y envíos a domicilio.",
+    "sources": [
+      "https://restaurantguru.com/Parrilla-La-Banda-Buenos-Aires",
+      "https://delbuencomer.com.ar/parrilla-la-banda/"
+    ]
+  }
+]
