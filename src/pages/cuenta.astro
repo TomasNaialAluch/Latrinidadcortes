@@ -4,6 +4,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 <BaseLayout chat={false} title='Mi cuenta · Frigorífico "La Trinidad"' description="Entrá para pedir y ver tus comprobantes.">
   <section class="cuenta" id="cuenta">
+    {import.meta.env.PUBLIC_PRUEBA && <p class="cuenta__aviso" role="note">Prueba: datos de mentira</p>}
     <p class="cuenta__aviso" id="cuenta-error" role="alert" hidden></p>
     <p class="cuenta__aviso cuenta__aviso--ok" id="cuenta-ok" role="status" hidden></p>
 

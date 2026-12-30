@@ -3,10 +3,10 @@
 // (La clave web de Firebase es pública por diseño: lo que protege son las reglas y las funciones.)
 import { initializeApp } from 'firebase/app';
 import {
-  createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, sendEmailVerification,
+  connectAuthEmulator, createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, sendEmailVerification,
   sendPasswordResetEmail, signInWithEmailAndPassword, signInWithPopup, signOut, type User,
 } from 'firebase/auth';
-import { getFunctions, httpsCallable } from 'firebase/functions';
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from 'firebase/functions';
 
 export type Estado = 'pendiente' | 'vinculada' | 'bloqueada';
 export interface Mensaje { de: 'cliente' | 'bot'; texto: string; en: string; comprobanteId?: string }
@@ -45,18 +45,34 @@ export interface Api {
   comprobantes(f: Filtros): Promise<Pagina<Comprobante>>;
 }
 
-const CONFIG = {
+const REAL = {
   apiKey: 'AIzaSyDXnnN0kwZxmcPZjO8IRgoCm6cP89Lmk0E',
   authDomain: 'mireparto-14d64.firebaseapp.com',
   projectId: 'mireparto-14d64',
   appId: '1:1013979230857:web:265c727117a25c9ee10c58',
 };
 
+// Versión de prueba (PUBLIC_PRUEBA): usa OTRA base, nunca la real. Vale "emulador" (la base corre en esta compu) o los datos
+// de un proyecto de Firebase aparte, en JSON. Es la misma que VITE_PRUEBA en Mi Reparto (README-VERSION-DE-PRUEBA.md de Reparto).
+const PRUEBA: string = import.meta.env.PUBLIC_PRUEBA || '';
+export const ES_PRUEBA = !!PRUEBA;
+const EMULADOR = PRUEBA === 'emulador';
+const configuracion = () => {
+  if (!ES_PRUEBA) return REAL;
+  const c = EMULADOR ? { apiKey: 'prueba', projectId: 'demo-prueba' } : JSON.parse(PRUEBA);
+  if (!c.projectId || c.projectId === REAL.projectId) throw new Error('La versión de prueba no puede usar la base real.');
+  return c;
+};
+
 export const crearApi = (): Api => {
-  const app = initializeApp(CONFIG);
+  const app = initializeApp(configuracion());
   const auth = getAuth(app);
   auth.languageCode = 'es';
   const funciones = getFunctions(app, 'southamerica-east1');
+  if (EMULADOR) {
+    connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
+    connectFunctionsEmulator(funciones, location.hostname, 5001);
+  }
   const llamar = <E, S>(nombre: string) => async (datos?: E): Promise<S> => (await httpsCallable<E, S>(funciones, nombre)(datos)).data;
   const usuario = (): User => {
     if (!auth.currentUser) throw new Error('Ingresá para continuar.');
