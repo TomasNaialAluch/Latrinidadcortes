@@ -665,4 +665,7 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
     saludar();
     campo.focus();
   });
+
+  // El bot de WhatsApp manda acá con ?chat=1: el chat se abre solo, sin buscar el botón.
+  if (new URLSearchParams(location.search).get('chat') === '1') abrir();
 })();
