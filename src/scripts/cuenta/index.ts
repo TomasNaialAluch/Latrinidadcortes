@@ -1,7 +1,7 @@
 // La cuenta del cliente: ingreso, registro y panel (chat, pedidos y comprobantes).
 // Las listas se piden de a páginas, y solo cuando se abre su pestaña. Los textos de los datos van siempre con
 // textContent (nunca como HTML), para que nada de lo que venga de afuera pueda meter código en la página.
-import { textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Pagina, type Pedido } from './api';
+import { textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -260,6 +260,30 @@ export const iniciarCuenta = async () => {
     $('chat-msgs').append(m); $('chat-msgs').scrollTop = $('chat-msgs').scrollHeight;
     return m;
   };
+  const mensaje = (m: Mensaje) => {
+    const b = burbuja(m.texto, m.de === 'cliente');
+    b.title = hora(m.en);
+    if (!m.comprobanteId) return;
+    const ver = el('button', 'cuenta__accion chat__comp', 'Ver comprobante');
+    ver.type = 'button';
+    ver.addEventListener('click', () => { api.comprobante(m.comprobanteId!).then(abrirComprobante).catch(falla); });
+    b.append(ver);
+  };
+  // Al volver a la página después de un minuto se fija si llegó algo nuevo (por ejemplo, un comprobante).
+  let ultimoVisto = '';
+  let leido = 0;
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || ocupado || raiz.dataset.vista !== 'panel' || Date.now() - leido < 60_000) return;
+    leido = Date.now();
+    const de = cuenta;
+    try {
+      const nueva = await api.miCuenta();
+      if (ocupado || cuenta !== de) return;
+      const nuevos = (nueva.historial || []).filter((m) => m.comprobanteId && m.en > ultimoVisto);
+      nuevos.forEach(mensaje);
+      if (nuevos.length) ultimoVisto = nuevos[nuevos.length - 1].en;
+    } catch { /* se vuelve a intentar la próxima vez */ }
+  });
   /** `texto` es lo que entiende el bot; `visto`, lo que se muestra en la charla. Devuelve false si falló. */
   const mandar = async (texto: string, visto = texto) => {
     if (ocupado) return false;
@@ -314,8 +338,10 @@ export const iniciarCuenta = async () => {
     }
     $('chat-msgs').replaceChildren();
     const previos = cuenta.historial || [];
+    ultimoVisto = previos.at(-1)?.en || '';
+    leido = Date.now();
     if (!previos.length) burbuja('¡Hola! Contame qué necesitás. Podés escribir tu pedido con tus palabras o tocar una opción.', false);
-    previos.forEach((m) => { const b = burbuja(m.texto, m.de === 'cliente'); b.title = hora(m.en); });
+    previos.forEach(mensaje);
     opcionesDe(previos.length ? previos[previos.length - 1].texto : '', cuenta.chatEstado || 'menu');
     // Al cambiar de persona no puede quedar nada en pantalla de la anterior.
     pedidos.reiniciar(); comprobantes.reiniciar();

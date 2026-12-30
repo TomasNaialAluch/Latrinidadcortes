@@ -35,6 +35,7 @@ export const crearApiDemo = (modo: string): Api => {
   const historial = ['vinculada', 'largo'].includes(modo) ? [
     { de: 'cliente' as const, texto: 'Hola, quiero repetir el último pedido', en: '2026-12-29T13:05:00Z' },
     { de: 'bot' as const, texto: 'Tu último pedido fue:\n• 10 kg Bondiola\n• 5 kg Pechito\n\n¿Lo repito para el próximo reparto?', en: '2026-12-29T13:05:02Z' },
+    { de: 'bot' as const, texto: 'Te mandamos el comprobante del 28/12.', en: '2026-12-29T15:20:00Z', comprobanteId: 'b0' },
   ] : [];
   const demora = <T,>(v: T) => new Promise<T>((r) => setTimeout(() => r(v), 150));
   return {
@@ -54,6 +55,7 @@ export const crearApiDemo = (modo: string): Api => {
       ? { respuestas: [`Anoté:\n${texto}\n\n¿Está completo el pedido?\n1. Sí, está completo\n2. Quiero agregar algo`], estado: 'completar' }
       : { respuestas: ['¡Hola! ¿Qué querés hacer?'], estado: 'menu' }),
     pedidos: (f) => demora(pagina(TODOS_PEDIDOS, f, (p) => `${p.fecha} ${p.renglones.join(' ')}`, (p) => p.estado)),
+    comprobante: (id) => demora(TODOS_COMP.find((c) => c.id === id)!),
     seguimiento: () => demora({ estado: 'armado' as const, ubicacion: { lat: -34.64, lng: -58.49, hora: new Date().toISOString() } }),
     comprobantes: (f) => demora(pagina(TODOS_COMP, f, (c) => `${c.fecha} ${c.total} ${c.renglones.map((r) => r.producto).join(' ')}`)),
   };

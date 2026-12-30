@@ -9,7 +9,7 @@ import {
 import { getFunctions, httpsCallable } from 'firebase/functions';
 
 export type Estado = 'pendiente' | 'vinculada' | 'bloqueada';
-export interface Mensaje { de: 'cliente' | 'bot'; texto: string; en: string }
+export interface Mensaje { de: 'cliente' | 'bot'; texto: string; en: string; comprobanteId?: string }
 export interface Cuenta {
   registrada: boolean;
   estado?: Estado; nombre?: string; local?: string; direccion?: string; telefono?: string; emailVerificado?: boolean;
@@ -40,6 +40,7 @@ export interface Api {
   registrar(datos: Registro): Promise<void>;
   chat(texto: string): Promise<{ respuestas: string[]; estado: string }>;
   pedidos(f: Filtros): Promise<Pagina<Pedido>>;
+  comprobante(id: string): Promise<Comprobante>;
   seguimiento(id: string): Promise<Seguimiento>;
   comprobantes(f: Filtros): Promise<Pagina<Comprobante>>;
 }
@@ -88,6 +89,7 @@ export const crearApi = (): Api => {
     registrar: async (datos) => { await llamar<Registro, unknown>('clienteRegistrar')(datos); },
     chat: (texto) => llamar<{ texto: string }, { respuestas: string[]; estado: string }>('clienteChat')({ texto }),
     pedidos: llamar<Filtros, Pagina<Pedido>>('clientePedidos'),
+    comprobante: async (id) => (await llamar<{ id: string }, { comprobante: Comprobante }>('clienteComprobante')({ id })).comprobante,
     seguimiento: (id) => llamar<{ id: string }, Seguimiento>('clienteSeguimiento')({ id }),
     comprobantes: llamar<Filtros, Pagina<Comprobante>>('clienteComprobantes'),
   };
