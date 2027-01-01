@@ -6,6 +6,13 @@
     "useLegacyBridge": true
   },
   "plugins": {
-    "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#B7892B" }
-  }
+    "LocalNotifications": {
+      "smallIcon": "ic_aviso",
+      "iconColor": "#B7892B"
+    },
+    "SystemBars": {
+      "style": "DARK"
+    }
+  },
+  "backgroundColor": "#0F2336"
 }

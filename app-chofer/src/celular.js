@@ -6,6 +6,7 @@ import { armarPosicion, cortarPosicion, debeEnviar, pedidoDePosicion } from 'mir
 import { corresponde, debeCortar } from './jornada';
 
 const Ubicacion = registerPlugin('BackgroundGeolocation');
+const Bateria = registerPlugin('Bateria'); // android/.../BateriaPlugin.java
 const EN_CURSO = 'chofer_reparto_en_curso'; // { repartoId, fecha, desde }: si Android cierra la app, al abrirla sigue sola
 const BASE = import.meta.env.VITE_PRUEBA === 'emulador' ? `http://${import.meta.env.VITE_PRUEBA_COMPU || 'localhost'}:8080` : undefined;
 const REINTENTO_MS = 20_000;
@@ -81,6 +82,7 @@ export const useUbicacion = ({ repartoId, fecha, chofer, nombre, alMover, termin
         requestPermissions: true, stale: false, distanceFilter: 0,
       }, recibir);
       if (sesion.current === s) s.vigilante = id; else Ubicacion.removeWatcher({ id }).catch(() => {});
+      Bateria.pedir().catch(() => {}); // que el ahorro de batería no la corte; Android pregunta una sola vez
     } catch (e) {
       if (e?.code === 'NOT_AUTHORIZED') recibir(null, e);
       else if (sesion.current === s) { console.error('No arrancó la ubicación:', e); detener(); setError('No se pudo prender la ubicación. Tocá de nuevo para empezar.'); }
