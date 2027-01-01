@@ -57,3 +57,4 @@
 .vp-dicho__tocar strong { display: block; font-size: 22px; line-height: 1.25; overflow-wrap: anywhere; }
 .vp-dicho__renglon { display: block; font-size: 20px; line-height: 1.35; font-weight: 400; }
 .vp-corregir__fila { display: flex; gap: 8px; } .vp-corregir__fila input { flex: 1; min-width: 0; }
+@media (max-width: 359px) { .vp-grilla .vp-cuadro { padding: 8px; } .vp-grilla .vp-cuadro strong { font-size: 17px; } }

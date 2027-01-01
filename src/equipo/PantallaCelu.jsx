@@ -52,7 +52,7 @@ const PantallaCelu = ({ chat, interpretar, alSalir }) => {
         {(actual || paso.ver) && <button type="button" className="celu__inicio" onClick={volver}>Volver al inicio</button>}
       </header>
 
-      {!actual && <Inicio charlas={charlas} masCosas={paso.ver === 'mas'} alElegir={(t) => abrir(nueva(t))} alMasCosas={() => ir({ ver: 'mas' })} alAbrir={abrir} alCerrar={cerrarUna} alSalir={alSalir} />}
+      {!actual && <Inicio charlas={charlas} masCosas={paso.ver === 'mas'} alElegir={(t) => (t.ver ? ir({ ver: t.ver }) : abrir(nueva(t)))} alMasCosas={() => ir({ ver: 'mas' })} alAbrir={abrir} alCerrar={cerrarUna} alSalir={alSalir} />}
       {charlas.map((c) => (
         <Charla
           key={c.id} charla={c} activa={c === actual} nota={nota}
