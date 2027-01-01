@@ -89,3 +89,16 @@
 /* Lo que traigan las acciones nuevas adentro de una tarjeta también se agranda */
 .celu .as-tarjeta__cuerpo input:not([type=checkbox]):not([type=radio]), .celu .as-tarjeta__cuerpo select, .celu .as-tarjeta__cuerpo textarea { width: 100%; min-height: 56px; padding: 8px 12px; font: 600 20px 'Montserrat', sans-serif; color: var(--as-noche); border: 2px solid var(--as-borde); border-radius: 4px; }
 .celu .as-tarjeta__cuerpo button { min-height: 56px; font-size: 19px; }
+
+/* Varias charlas abiertas */
+.celu__una { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.celu__una[hidden] { display: none; }
+.celu__par > .celu__grande { flex: 1.4; width: auto; min-height: 64px; }
+.celu__abiertas { display: grid; gap: 10px; }
+.celu__abiertas h2 { margin: 6px 0 0; font-size: 21px; font-weight: 700; color: var(--as-noche); }
+.celu__fila { display: flex; gap: 8px; }
+.celu__charla { flex: 1; min-width: 0; min-height: 68px; padding: 10px 14px; text-align: left; font-size: 20px; line-height: 1.25; font-weight: 700; color: var(--as-noche); background: #fff; border: 2px solid var(--as-borde); border-left: 6px solid var(--as-borde); border-radius: 4px; overflow-wrap: anywhere; }
+.celu__charla span { display: block; font-size: 18px; font-weight: 600; color: var(--as-texto); }
+.celu__charla--falta { border-left-color: var(--as-dorado); } .celu__charla--falta span { color: #6b4200; }
+.celu__charla--hecha { border-left-color: #1f7a4d; } .celu__charla--hecha span { color: #12502f; }
+.celu__cerrar { flex: none; min-width: 76px; padding: 0 10px; font-size: 17px; font-weight: 600; color: var(--as-noche); background: #fff; border: 2px solid var(--as-borde); border-radius: 4px; }
