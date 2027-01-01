@@ -1,6 +1,21 @@
 ---
 // Mi cuenta. Pensada primero para el celular y para gente grande: letra y botones grandes, una cosa por pantalla.
 import BaseLayout from '../layouts/BaseLayout.astro';
+import site from '../data/site.json';
+// Dibujos de línea, todos del mismo grosor. Acompañan al texto, nunca lo reemplazan.
+const I = {
+  pedir: '<path d="M6 7h12l1.2 13H4.8L6 7Z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/>',
+  repetir: '<path d="M4 11a8 8 0 0 1 14-4.5L20 8.500"/><path d="M20 4v4.500h-4.500"/><path d="M20 13a8 8 0 0 1-14 4.500L4 15.500"/><path d="M4 20v-4.500h4.500"/>',
+  pedidos: '<path d="M2.500 6h11v11h-11z"/><path d="M13.500 10h4l4 3.500V17h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
+  comprobantes: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/>',
+  chat: '<path d="M4 5h16v11H10l-5 4v-4H4V5Z"/><path d="M8 9.500h8M8 12.500h5"/>',
+  telefono: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
+  candado: '<path d="M5 11h14v10H5z"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/>',
+  ir: '<path d="m9 5 7 7-7 7"/>',
+  volver: '<path d="m15 5-7 7 7 7"/>',
+};
+const ic = (d: string, clase = 'ic') => `<svg class="${clase}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const GOOGLE = '<svg class="ic-google" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.500c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z"/><path fill="#4285F4" d="M46.980 24.550c0-1.570-.15-3.090-.38-4.550H24v9.020h12.940c-.58 2.960-2.260 5.480-4.780 7.180l7.730 6c4.510-4.180 7.090-10.360 7.090-17.650z"/><path fill="#FBBC05" d="M10.530 28.590c-.48-1.450-.76-2.990-.76-4.590s.27-3.140.76-4.590l-7.980-6.190C.92 16.460 0 20.120 0 24c0 3.880.92 7.540 2.560 10.780l7.970-6.190z"/><path fill="#34A853" d="M24 48c6.480 0 11.930-2.130 15.890-5.810l-7.730-6c-2.150 1.450-4.920 2.300-8.160 2.300-6.260 0-11.570-4.220-13.470-9.910l-7.980 6.190C6.510 42.620 14.620 48 24 48z"/></svg>';
 ---
 <BaseLayout chat={false} title='Mi cuenta · Frigorífico "La Trinidad"' description="Entrá para pedir y ver tus comprobantes.">
   <section class="cuenta" id="cuenta">
@@ -8,19 +23,19 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     <p class="cuenta__aviso cuenta__aviso--mal" id="cuenta-error" role="alert" hidden></p>
     <p class="cuenta__aviso cuenta__aviso--ok" id="cuenta-ok" role="status" hidden></p>
 
-    <p data-vista="cargando" class="cuenta__texto">Un momento…</p>
+    <p data-vista="cargando" class="cuenta__texto cuenta__espera" role="status">Un momento…</p>
 
     <div data-vista="ingreso" hidden>
       <h1>Entrá a tu cuenta</h1>
       <p class="cuenta__texto">Para pedir y ver tus comprobantes.</p>
-      <button class="cb cb--fuerte" type="button" data-google>Entrar con Google</button>
+      <button class="cb cb--fuerte cb--ic" type="button" data-google><Fragment set:html={GOOGLE} />Entrar con Google</button>
       <button class="cb" type="button" id="ir-entrar">Entrar con mi mail y una clave</button>
       <h2 class="cuenta__sub">¿Es tu primera vez?</h2>
       <button class="cb" type="button" id="ir-crear">Crear mi cuenta</button>
     </div>
 
     <div data-vista="entrar" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
       <h1>Entrá con tu mail</h1>
       <form id="form-entrar" novalidate>
         <label>Tu mail o usuario<input type="text" inputmode="email" name="mail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required /></label>
@@ -32,10 +47,10 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div data-vista="crear" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
       <h1>Creá tu cuenta</h1>
       <p class="cuenta__texto">Lo más fácil es con Google: no hace falta inventar una clave.</p>
-      <button class="cb cb--fuerte" type="button" data-google>Crear con Google</button>
+      <button class="cb cb--fuerte cb--ic" type="button" data-google><Fragment set:html={GOOGLE} />Crear con Google</button>
       <h2 class="cuenta__sub">O con tu mail</h2>
       <form id="form-crear" novalidate>
         <label>Tu mail<input type="email" name="mail" autocomplete="email" autocapitalize="none" spellcheck="false" required /></label>
@@ -47,7 +62,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div data-vista="olvide" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
       <h1>¿Te olvidaste la clave?</h1>
       <p class="cuenta__texto">Escribí tu mail. Te mandamos un mensaje para que elijas una clave nueva.</p>
       <form id="form-olvide" novalidate>
@@ -117,20 +132,40 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div data-vista="inicio" hidden>
-      <h1 id="panel-local"></h1>
+      <div class="cuenta__tapa">
+        <p class="cuenta__rotulo">Tu cuenta en La Trinidad</p>
+        <h1 id="panel-local"></h1>
+        <p class="cuenta__mes" id="panel-mes" hidden>Compraste este mes<strong id="t-mes"></strong></p>
+      </div>
       <p class="cuenta__aviso" id="panel-pendiente" hidden>Estamos confirmando tu local. Ya podés pedir. Cuando esté listo, acá vas a ver tus pedidos y comprobantes.</p>
       <p class="cuenta__aviso" id="panel-bloqueada" hidden>Tu cuenta está bloqueada. Llamanos y lo vemos.</p>
-      <button class="cb cb--nuevo" type="button" id="ir-nuevo" hidden>Tenés un comprobante nuevo<small>Tocá para verlo</small></button>
-      <button class="cb cb--fuerte" type="button" id="ir-pedir" data-activa>Hacer un pedido</button>
-      <button class="cb" type="button" id="ir-repetir" data-vinculada>Repetir el último pedido</button>
-      <button class="cb" type="button" id="ir-pedidos" data-vinculada>Mis pedidos<small id="t-curso"></small></button>
-      <button class="cb" type="button" id="ir-comprobantes" data-vinculada>Mis comprobantes<small id="t-comprobantes"></small></button>
-      <button class="cb" type="button" id="ir-chat" data-activa>Ver el chat</button>
+      <button class="op op--nuevo" type="button" id="ir-nuevo" hidden>
+        <Fragment set:html={ic(I.comprobantes, 'ic op__ic')} /><span class="op__t">Tenés un comprobante nuevo<small>Tocá para verlo</small></span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
+      <button class="op op--fuerte" type="button" id="ir-pedir" data-activa>
+        <Fragment set:html={ic(I.pedir, 'ic op__ic')} /><span class="op__t">Hacer un pedido</span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
+      <button class="op" type="button" id="ir-repetir" data-vinculada>
+        <Fragment set:html={ic(I.repetir, 'ic op__ic')} /><span class="op__t">Repetir el último pedido</span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
+      <button class="op" type="button" id="ir-pedidos" data-vinculada>
+        <Fragment set:html={ic(I.pedidos, 'ic op__ic')} /><span class="op__t">Mis pedidos<small id="t-curso"></small></span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
+      <button class="op" type="button" id="ir-comprobantes" data-vinculada>
+        <Fragment set:html={ic(I.comprobantes, 'ic op__ic')} /><span class="op__t">Mis comprobantes<small id="t-comprobantes"></small></span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
+      <button class="op" type="button" id="ir-chat" data-activa>
+        <Fragment set:html={ic(I.chat, 'ic op__ic')} /><span class="op__t">Ver el chat</span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
+      </button>
       <button class="cb cb--texto" type="button" data-salir>Salir de mi cuenta</button>
     </div>
 
     <div data-vista="chat" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
+      <div class="chat__quien">
+        <img src="/logo-mail.png" alt="" width="76" height="48" />
+        <p><strong>La Trinidad</strong>Te contesta un asistente automático. Si querés, te atiende una persona.</p>
+      </div>
       <div class="chat__msgs" id="chat-msgs" aria-live="polite"></div>
       <div class="chat__ops" id="chat-opciones"></div>
       <form class="chat__form" id="form-chat">
@@ -140,7 +175,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div data-vista="pedidos" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
       <h1>Mis pedidos</h1>
       <details class="cuenta__filtros">
         <summary>Buscar un pedido</summary>
@@ -158,7 +193,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
     </div>
 
     <div data-vista="comprobantes" hidden>
-      <button class="cb cb--volver" type="button" data-inicio>← Volver</button>
+      <button class="cb cb--volver" type="button" data-inicio><Fragment set:html={ic(I.volver)} />Volver</button>
       <h1>Mis comprobantes</h1>
       <p class="cuenta__texto" id="t-comprado"></p>
       <details class="cuenta__filtros">
@@ -171,6 +206,13 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       <p class="cuenta__texto" id="comp-vacio" hidden>No hay comprobantes para mostrar.</p>
       <button class="cb" type="button" id="comp-mas" hidden>Ver más comprobantes</button>
     </div>
+
+    <aside class="cuenta__pie" aria-label="Ayuda">
+      <a class="op" href={`tel:${site.phoneLink}`}>
+        <Fragment set:html={ic(I.telefono, 'ic op__ic')} /><span class="op__t">¿Necesitás ayuda? Llamanos<small>{site.phone}</small><small>{site.hours[0]}</small></span>
+      </a>
+      <p class="cuenta__privado"><Fragment set:html={ic(I.candado)} /><span>Tus datos son privados. Ningún otro cliente puede verlos.</span></p>
+    </aside>
   </section>
 
   <dialog class="cuenta__dialogo" id="mapa-dialogo" aria-label="Por dónde viene tu pedido">
@@ -191,63 +233,112 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   iniciarCuenta();
 </script>
 <style is:global>
+  /* Azul y celeste: los mismos del comprobante y del frente del local. */
+  body:has(.cuenta) { --azul: #0f2336; --azul-2: #1b3a55; --celeste: #a9dcf7; --gris: #4a5a68; --linea: #c5cfd8; --borde: #6a7a88; background: #eef2f6; }
+  body:has(.cuenta) .header { border-bottom: 0; background: var(--azul); }
+  body:has(.cuenta) .header__brand img { filter: brightness(0) invert(1); }
+  body:has(.cuenta) .header .header__nav a { color: #fff; }
+  body:has(.cuenta) .header .header__brand:focus-visible, body:has(.cuenta) .header .header__nav a:focus-visible { outline-color: var(--celeste); }
   body:has(.cuenta) .header__order { display: none; } /* acá se pide desde el botón de la cuenta */
   /* En el celular, menos cosas para tocar por error: el logo lleva al inicio de la página. */
-  @media (max-width: 700px) { body:has(.cuenta) .header__nav { display: none; } }
-  .cuenta { max-width: 600px; min-height: 70vh; margin: 0 auto; padding: 1.25rem 1rem 3rem; font-size: 1.25rem; line-height: 1.45; }
+  @media (max-width: 760px) { body:has(.cuenta) .header { padding-bottom: 0.4rem; } body:has(.cuenta) .header__nav { display: none; } }
+
+  .cuenta { max-width: 600px; min-height: 70vh; margin: 0 auto; padding: 1.25rem 1rem 2.5rem; color: var(--azul); font-size: 1.25rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
   .cuenta [hidden], .cuenta__dialogo [hidden] { display: none !important; }
   .cuenta h1:focus { outline: none; } /* recibe el foco solo para que lo lea el lector de pantalla */
-  .cuenta h1 { margin: 0.25rem 0 1rem; font-size: 2rem; line-height: 1.1; text-transform: none; overflow-wrap: anywhere; }
+  .cuenta h1 { margin: 0.25rem 0 1rem; font-size: 2rem; line-height: 1.1; letter-spacing: -0.01em; text-transform: none; overflow-wrap: anywhere; }
   .cuenta__texto { margin: 0 0 1rem; font-size: 1.25rem; }
   .cuenta__sub { margin: 1.75rem 0 0.75rem; font-size: 1.4rem; line-height: 1.2; text-transform: none; }
   .cuenta__texto strong { overflow-wrap: anywhere; }
   .cuenta__ayuda { margin: -0.6rem 0 1rem; font-size: 1.15rem; }
-  .cuenta__mal { margin: -0.4rem 0 1rem; padding: 0.7rem 0.9rem; border-left: 6px solid #8a1c1c; background: #f8e3e0; color: #6d1212; font-size: 1.2rem; font-weight: 600; }
+  .cuenta__mal { margin: -0.4rem 0 1rem; padding: 0.7rem 0.9rem; border-left: 6px solid #8a1c1c; border-radius: 6px; background: #f8e3e0; color: #6d1212; font-size: 1.2rem; font-weight: 600; }
   .cuenta :is(input, select)[aria-invalid="true"] { border-color: #8a1c1c; border-width: 3px; }
-  .cuenta__paso { margin: 0 0 0.5rem; font-weight: 700; color: var(--color-sky-ink); }
-  .cuenta__aviso { margin: 0 0 1rem; padding: 1rem; border: 2px solid #b98a1d; background: #f6ecd2; color: #4a3600; font-size: 1.2rem; }
+  .cuenta__paso { margin: 0 0 0.5rem; font-weight: 700; color: var(--gris); }
+  .cuenta__aviso { margin: 0 0 1rem; padding: 1rem; border: 1px solid #b98a1d; border-left-width: 6px; border-radius: 10px; background: #fbf3dd; color: #4a3600; font-size: 1.2rem; }
   .cuenta__aviso--mal { border-color: #8a1c1c; background: #f8e3e0; color: #6d1212; font-weight: 600; }
-  .cuenta__aviso--ok { border-color: #3f7d52; background: #e4f1e7; color: #163d23; }
+  .cuenta__aviso--ok { border-color: #2f7046; background: #e4f1e7; color: #163d23; }
+  .cuenta__espera::before { content: ''; display: inline-block; width: 1.1em; height: 1.1em; margin-right: 0.6rem; border: 3px solid var(--linea); border-top-color: var(--azul); border-radius: 50%; vertical-align: -0.2em; animation: cuenta-gira 0.8s linear infinite; }
+  @keyframes cuenta-gira { to { transform: rotate(1turn); } }
+
+  .cuenta .ic, .cuenta__dialogo .ic { flex: none; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* La tapa: de quién es la cuenta y el total del mes, pegada al encabezado. */
+  .cuenta__tapa { margin: -1.25rem -1rem 1.25rem; padding: 1.25rem 1.25rem 1.5rem; border-radius: 0 0 18px 18px; background: linear-gradient(160deg, var(--azul), var(--azul-2)); color: #fff; }
+  .cuenta__tapa h1 { margin: 0; color: #fff; }
+  .cuenta__rotulo { margin: 0 0 0.3rem; color: var(--celeste); font-size: 1.15rem; font-weight: 600; }
+  .cuenta__mes { margin: 1.1rem 0 0; padding-top: 1rem; border-top: 1px solid rgb(255 255 255 / 0.25); color: var(--celeste); font-size: 1.15rem; font-weight: 600; }
+  .cuenta__mes strong { display: block; color: #fff; font-size: 1.9rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+  @media (min-width: 640px) { .cuenta__tapa { margin: 0 0 1.25rem; border-radius: 18px; } }
 
   /* Botones: todo lo que se toca es grande (64 px o más) y dice qué hace. */
-  .cb { display: block; width: 100%; min-height: 64px; margin: 0 0 0.75rem; padding: 0.85rem 1rem; border: 2px solid var(--color-ink); border-radius: 4px; background: #fff; color: var(--color-ink); font: 700 1.3rem/1.25 var(--font-body); text-align: center; cursor: pointer; }
-  .cb small { display: block; margin-top: 0.2rem; font-size: 1.15rem; font-weight: 500; }
-  .cb small:empty { display: none; }
-  .cb:active { transform: scale(0.98); }
-  .cb:disabled { border-color: #8e9ca1; background: #e8e5de; color: #4a5a60; cursor: default; } /* sin poder tocarse, igual se tiene que leer */
-  .cb--fuerte { background: var(--color-ink); color: var(--color-white); }
-  .cb--nuevo { background: #1f6b3a; border-color: #1f6b3a; color: #fff; }
-  .cb--texto { border-color: transparent; background: transparent; font-weight: 600; text-decoration: underline; }
-  .cb--volver { width: auto; min-height: 56px; padding: 0.5rem 1.25rem; }
-  .cuenta :is(button, input, select, summary):focus-visible, .cuenta__dialogo button:focus-visible { outline: 4px solid #2f6475; outline-offset: 2px; }
+  .cb, .op { border-radius: 10px; font-family: var(--font-body); cursor: pointer; transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1); }
+  .cb { display: block; width: 100%; min-height: 64px; margin: 0 0 0.75rem; padding: 0.85rem 1rem; border: 2px solid var(--azul); background: #fff; color: var(--azul); font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-align: center; }
+  .cb:active, .op:active { transform: scale(0.98); }
+  .cb:disabled { border-color: #8e9ca1; background: #e3e8ec; color: #45535e; cursor: default; } /* sin poder tocarse, igual se tiene que leer */
+  .cb--fuerte { background: var(--azul); color: #fff; }
+  .cb--texto { border-color: transparent; background: transparent; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+  .cb--ic, .cb--volver { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
+  .ic-google { flex: none; box-sizing: content-box; width: 24px; height: 24px; padding: 6px; border-radius: 6px; background: #fff; }
+  .cb--volver { width: auto; min-height: 56px; gap: 0.3rem; padding: 0.5rem 1.1rem 0.5rem 0.7rem; border-width: 1px; border-color: var(--borde); }
+
+  /* Opciones del menú: dibujo, qué es, y la flecha que dice que se abre. */
+  .op { display: flex; align-items: center; gap: 0.9rem; width: 100%; min-height: 76px; margin: 0 0 0.75rem; padding: 0.8rem 0.9rem; border: 1px solid var(--linea); background: #fff; color: var(--azul); box-shadow: 0 1px 2px rgb(15 35 54 / 0.08), 0 4px 12px rgb(15 35 54 / 0.06); font-size: 1.3rem; font-weight: 700; line-height: 1.25; text-align: left; text-decoration: none; }
+  .op__t { flex: 1; min-width: 0; }
+  .op small { display: block; margin-top: 0.15rem; color: var(--gris); font-size: 1.15rem; font-weight: 500; }
+  .op small:empty { display: none; }
+  .cuenta .op__ic { box-sizing: content-box; padding: 10px; border-radius: 10px; background: #e3edf5; }
+  .cuenta .op__ir { width: 24px; height: 24px; stroke-width: 2.4; color: var(--borde); }
+  .op--fuerte, .op--nuevo { border-color: transparent; color: #fff; }
+  .op--fuerte { background: var(--azul); }
+  .op--nuevo { background: #1f6b3a; }
+  .op--nuevo small { color: #fff; }
+  .cuenta :is(.op--fuerte, .op--nuevo) .op__ic { background: rgb(255 255 255 / 0.16); }
+  .cuenta :is(.op--fuerte, .op--nuevo) .op__ir { color: #fff; }
+  .cuenta :is(button, input, select, summary, a):focus-visible, .cuenta__dialogo button:focus-visible { outline: 4px solid #2b74a3; outline-offset: 2px; }
 
   .cuenta label { display: block; margin: 0 0 1rem; font-weight: 700; font-size: 1.25rem; }
-  .cuenta :is(input, select) { display: block; width: 100%; min-height: 60px; margin-top: 0.4rem; padding: 0.6rem 0.8rem; border: 2px solid #6a777c; border-radius: 4px; background: #fff; color: var(--color-ink); font: 400 1.3rem/1.3 var(--font-body); }
+  .cuenta :is(input, select) { display: block; width: 100%; min-height: 60px; margin-top: 0.4rem; padding: 0.6rem 0.8rem; border: 2px solid var(--borde); border-radius: 10px; background: #fff; color: var(--azul); font: 400 1.3rem/1.3 var(--font-body); }
   .cuenta .cuenta__ver { display: flex; align-items: center; gap: 0.75rem; min-height: 48px; font-weight: 500; }
-  .cuenta .cuenta__ver input { width: 30px; min-height: 30px; margin: 0; }
+  .cuenta .cuenta__ver input { width: 30px; min-height: 30px; margin: 0; accent-color: var(--azul); }
   #form-registro label { font-size: 1.6rem; line-height: 1.2; }
   #form-registro input { margin-top: 0.8rem; }
 
-  .cuenta__filtros { margin: 0 0 1rem; border: 2px solid #6a777c; border-radius: 4px; background: var(--color-white); }
+  .cuenta__filtros { margin: 0 0 1rem; border: 1px solid var(--borde); border-radius: 10px; background: #fff; }
   .cuenta__filtros summary { min-height: 60px; padding: 0.9rem 1rem; font-weight: 700; cursor: pointer; }
   .cuenta__filtros label { padding: 0 1rem; }
   .cuenta__lista { list-style: none; margin: 0; padding: 0; }
-  .cuenta__item { margin: 0 0 1rem; padding: 1rem; border: 2px solid var(--color-line); border-radius: 4px; background: #fff; }
-  .cuenta__item strong { display: block; font-size: 1.35rem; }
-  .cuenta__item p { margin: 0.2rem 0 0.6rem; }
-  .cuenta__item ul { margin: 0 0 0.9rem; padding-left: 1.4rem; }
+  .cuenta__item { margin: 0 0 1rem; padding: 1.1rem 1rem 1rem; border: 1px solid var(--linea); border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(15 35 54 / 0.08), 0 4px 12px rgb(15 35 54 / 0.06); }
+  .cuenta__item strong { display: block; font-size: 1.35rem; line-height: 1.25; }
+  .cuenta__item p { margin: 0.2rem 0 0.8rem; }
+  .cuenta__item ul { margin: 0 0 1rem; padding: 0.2rem 0 0; list-style: none; }
+  .cuenta__item li { padding: 0.5rem 0; border-top: 1px solid #dfe5ea; }
   .cuenta__item .cb:last-child { margin-bottom: 0; }
-  .cuenta__monto { font-size: 1.6rem; font-weight: 800; }
-  .cuenta__anulado { font-weight: 700; color: #8a1c1c; }
+  .cuenta__item .cuenta__num { margin: 0.1rem 0 0.5rem; color: var(--gris); font-size: 1.15rem; }
+  .cuenta__monto { display: block; font-size: 1.75rem; font-weight: 800; line-height: 1.2; letter-spacing: -0.01em; }
+  /* En qué está el pedido: siempre con palabras, el color y la barra solo acompañan. */
+  .cuenta__item .estado { display: inline-block; margin: 0.5rem 0 0.6rem; padding: 0.3rem 0.75rem; border-radius: 8px; background: #dcebf6; color: #0f3a5c; font-size: 1.15rem; font-weight: 700; }
+  .cuenta__item .estado--entregado { background: #e0f0e5; color: #17502b; }
+  .cuenta__item .estado--mal { background: #f8e3e0; color: #7a1616; }
+  .avance { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 0.7rem; }
+  .avance i { height: 8px; border-radius: 4px; background: #d5dde4; }
+  .avance i.si { background: #2b74a3; }
 
-  .chat__msgs { display: flex; flex-direction: column; gap: 10px; min-height: 180px; max-height: 50vh; margin-bottom: 0.75rem; padding: 0.75rem; overflow-y: auto; border-radius: 4px; background: var(--color-surface); }
-  .chat__m { align-self: flex-start; max-width: 92%; padding: 0.7rem 0.9rem; border-radius: 4px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .chat__m--yo { align-self: flex-end; background: #cfe0e6; }
+  .chat__quien { display: flex; align-items: center; gap: 0.8rem; margin: 0 0 0.75rem; }
+  .chat__quien img { flex: none; width: 76px; height: 48px; border-radius: 8px; object-fit: cover; }
+  .chat__quien p { margin: 0; color: var(--gris); font-size: 1.15rem; line-height: 1.3; }
+  .chat__quien strong { display: block; color: var(--azul); font-size: 1.3rem; }
+  .chat__msgs { display: flex; flex-direction: column; gap: 10px; min-height: 180px; max-height: 50vh; margin-bottom: 0.75rem; padding: 0.75rem; overflow-y: auto; border: 1px solid var(--linea); border-radius: 14px; background: #dde6ed; }
+  .chat__m { align-self: flex-start; max-width: 92%; padding: 0.7rem 0.9rem; border-radius: 14px 14px 14px 4px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .chat__m--yo { align-self: flex-end; border-radius: 14px 14px 4px 14px; background: var(--azul-2); color: #fff; }
   .chat__m--espera { font-style: italic; }
   .chat__m .cb { margin: 0.7rem 0 0; }
   .chat__form { display: grid; grid-template-columns: 1fr auto; gap: 0.5rem; margin-top: 0.5rem; }
   .chat__form input { margin: 0; min-width: 0; min-height: 64px; }
   .chat__form .cb { width: auto; margin: 0; }
+
+  .cuenta__pie { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--linea); }
+  .cuenta:has([data-vista="chat"]:not([hidden])) .cuenta__pie { display: none; } /* en el chat, el lugar es para escribir */
+  .cuenta__privado { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0 0; color: var(--gris); font-size: 1.15rem; line-height: 1.35; }
 
   .cuenta__dialogo { width: min(480px, 100vw); height: min(900px, 100dvh); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: #f4efe4; }
   .cuenta__dialogo[open] { display: flex; flex-direction: column; }
@@ -256,4 +347,5 @@ import BaseLayout from '../layouts/BaseLayout.astro';
   .cuenta__dialogo .cuenta__texto { padding: 1rem; margin: 0; }
   .cuenta__barra { display: flex; gap: 0.5rem; margin-top: auto; padding: 0.75rem; background: #fff; }
   .cuenta__barra .cb { flex: 1; margin: 0; }
+  @media (prefers-reduced-motion: reduce) { .cb, .op { transition: none; } .cuenta__espera::before { animation: none; } }
 </style>

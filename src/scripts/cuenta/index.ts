@@ -386,7 +386,16 @@ export const iniciarCuenta = async () => {
     const li = el('li', 'cuenta__item');
     const ul = el('ul');
     p.renglones.forEach((r) => ul.append(el('li', undefined, r)));
-    li.append(el('strong', undefined, fecha(p.fecha)), el('p', undefined, ESTADO_PEDIDO[p.estado]), ul);
+    const clase = { entregado: ' estado--entregado', 'no-entregado': ' estado--mal' }[p.estado as string] || '';
+    li.append(el('strong', undefined, fecha(p.fecha)), el('p', `estado${clase}`, ESTADO_PEDIDO[p.estado]));
+    // Lo que está en curso muestra por qué paso va (preparación, listo, entregado). La barra repite lo que dice el texto.
+    const va = { pendiente: 1, armado: 2 }[p.estado as string];
+    if (va) {
+      const barra = el('div', 'avance'); barra.setAttribute('aria-hidden', 'true');
+      [1, 2, 3].forEach((n) => barra.append(el('i', n <= va ? 'si' : undefined)));
+      li.append(barra);
+    }
+    li.append(ul);
     if (p.seSigue) li.append(boton('Ver por dónde viene', () => abrirMapa(p), true));
     li.append(boton('Pedir lo mismo', () => { vista('chat'); void repetirPedido(p); }));
     return li;
@@ -430,6 +439,7 @@ export const iniciarCuenta = async () => {
   $('comp-cerrar').addEventListener('click', () => dialogo.close());
   dialogo.addEventListener('close', () => { renovarMarco('comp-marco'); });
   let abierto: ReturnType<typeof datosDe> | null = null;
+  const numeroDe = (c: Comprobante) => c.id.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase() || '—';
   const datosDe = (c: Comprobante) => {
     const suelto = (producto: string, importe: number) => ({ producto, kg: null, precioKg: null, importe });
     const deCuenta = c.ajustes.filter((x) => DE_CUENTA.includes(x.tipo));
@@ -441,7 +451,7 @@ export const iniciarCuenta = async () => {
       ]
       : [suelto('Venta', c.total)];
     return {
-      cliente: cuenta?.cliente || cuenta?.local || '', numero: c.id.replace(/[^A-Za-z0-9]/g, '').slice(-6).toUpperCase() || '—',
+      cliente: cuenta?.cliente || cuenta?.local || '', numero: numeroDe(c),
       fecha: fechaCorta(c.fecha), total: c.aPagar ?? c.total, filas, saldo: null,
     };
   };
@@ -465,8 +475,8 @@ export const iniciarCuenta = async () => {
   });
   const dibujarComprobante = (c: Comprobante) => {
     const li = el('li', 'cuenta__item');
-    li.append(el('strong', undefined, fecha(c.fecha)), el('span', 'cuenta__monto', pesos(c.aPagar ?? c.total)));
-    if (c.anulada) li.append(el('p', 'cuenta__anulado', 'Anulado'));
+    li.append(el('strong', undefined, fecha(c.fecha)), el('p', 'cuenta__num', `Comprobante N° ${numeroDe(c)}`), el('span', 'cuenta__monto', pesos(c.aPagar ?? c.total)));
+    if (c.anulada) li.append(el('p', 'estado estado--mal', 'Anulado'));
     li.append(el('p', undefined, c.renglones.map((x) => x.producto).join(', ')), boton('Ver comprobante', () => { abrirComprobante(c).catch(falla); }));
     return li;
   };
@@ -585,6 +595,9 @@ export const iniciarCuenta = async () => {
     raiz.querySelectorAll<HTMLElement>('[data-activa]').forEach((b) => { b.hidden = bloqueada; });
     raiz.querySelectorAll<HTMLElement>('[data-vinculada]').forEach((b) => { b.hidden = !vinculada; });
     const { resumen } = cuenta;
+    // Sin compras en el mes no se muestra un cero.
+    $('panel-mes').hidden = !vinculada || !resumen?.compradoDelMes;
+    $('t-mes').textContent = vinculada && resumen ? pesos(resumen.compradoDelMes) : '';
     if (vinculada && resumen) {
       const n = resumen.pedidosEnCurso;
       $('t-curso').textContent = n ? `${n} en camino o preparándose` : '';
