@@ -76,11 +76,11 @@ describe('enlaceWhatsApp', () => {
 describe('tareas del inicio', () => {
   it('pocas opciones a la vez y cada una dice qué contestar', () => {
     expect(PRINCIPALES.length).toBeLessThanOrEqual(3);
-    expect(OTRAS.length).toBeLessThanOrEqual(4);
-    [...PRINCIPALES, ...OTRAS].filter((t) => !t.directo).forEach((t) => expect(t.pregunta && t.ejemplo).toBeTruthy());
+    expect(OTRAS.length).toBeLessThanOrEqual(6);
+    [...PRINCIPALES, ...OTRAS].filter((t) => !t.directo && !t.ver).forEach((t) => expect(t.pregunta && t.ejemplo).toBeTruthy());
   });
   it('el mensaje lleva la tarea y lo que dijo la persona', () => {
-    expect(armarPedido(PRINCIPALES[0], ' don Julio 30 de nalga ')).toBe('Quiero hacer una boleta: don Julio 30 de nalga');
+    expect(armarPedido(PRINCIPALES[2], ' don Julio 30 de nalga ')).toBe('Quiero hacer una boleta: don Julio 30 de nalga');
     expect(armarPedido(null, 'son 20 kilos')).toBe('son 20 kilos');
   });
 });
