@@ -26,10 +26,10 @@ export const Dos = ({ opciones, valor, alElegir }) => (
 /** Los que siguen de una lista larga: un solo botón en vez de números de página. */
 export const VerMas = ({ quedan, alVer }) => (quedan > 0 ? <Boton clase="chico" onClick={alVer}>Ver más (quedan {quedan})</Boton> : null);
 
-export const Numero = ({ etiqueta, unidad, antes, valor, alCambiar, alAceptar }) => (
+export const Numero = ({ etiqueta, unidad, antes, valor, alCambiar, alAceptar, enfocar = true }) => (
   <label className="ce-numero">
     {antes}
-    <input inputMode="decimal" autoComplete="off" autoFocus value={valor} aria-label={etiqueta}
+    <input inputMode="decimal" autoComplete="off" autoFocus={enfocar} value={valor} aria-label={etiqueta}
       onChange={(e) => alCambiar(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') alAceptar(); }} />
     {unidad}
   </label>
