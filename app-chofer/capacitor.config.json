@@ -1,0 +1,11 @@
+{
+  "appId": "ar.com.frigorificolatrinidad.chofer",
+  "appName": "Trinidad Reparto",
+  "webDir": "dist",
+  "android": {
+    "useLegacyBridge": true
+  },
+  "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_aviso", "iconColor": "#B7892B" }
+  }
+}

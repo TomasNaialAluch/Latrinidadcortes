@@ -1,0 +1,8 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; background: #e9edf1; font-family: 'Montserrat', sans-serif; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+/* En los Android nuevos la app ocupa toda la pantalla: se deja lugar para la hora y para los botones de abajo. */
+.ce-cabeza { padding-top: calc(10px + env(safe-area-inset-top)) !important; }
+body { padding-bottom: env(safe-area-inset-bottom); }
+.ac-campo { display: flex; flex-direction: column; gap: 6px; font-size: 21px; font-weight: 700; }
+.ac-campo input { width: 100%; min-height: 68px; border: 2px solid var(--ce-azul); border-radius: 4px; padding: 8px 14px; font-size: 24px; background: #fff; }
+.ac-form { display: flex; flex-direction: column; gap: 16px; }
