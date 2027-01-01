@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Trinidad Reparto</string>
+    <string name="title_activity_main">Trinidad Reparto</string>
+    <string name="package_name">ar.com.frigorificolatrinidad.chofer</string>
+    <string name="custom_url_scheme">ar.com.frigorificolatrinidad.chofer</string>
+    <string name="capacitor_background_geolocation_notification_channel_name">Reparto en curso</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_aviso</string>
+    <string name="capacitor_background_geolocation_notification_color">#B7892B</string>
+</resources>

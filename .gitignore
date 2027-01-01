@@ -3,3 +3,8 @@ node_modules/
 *.log
 dist/
 .astro/
+# App del chofer: las llaves de firma nunca van al repositorio (es público)
+*.jks
+*.keystore
+keystore.properties
+*.apk
