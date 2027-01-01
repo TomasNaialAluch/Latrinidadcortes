@@ -38,3 +38,28 @@
 .ce-pie .ce-cuerpo { padding-top: 0; }
 .ce-salir { margin-top: 8px; }
 .ce-prueba { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 3000; padding: 1px 12px; background: #c9a24a; color: #14212b; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none; }
+
+/* Ventas del operario y su revisión (src/equipo/ventas) */
+.ce-campo { display: flex; flex-direction: column; gap: 6px; font-size: 21px; font-weight: 700; }
+.ce-total { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0 12px; border-top: 3px solid var(--ce-azul); padding-top: 10px; font-size: 22px; font-weight: 700; }
+.ce-total b { font-size: 32px; }
+.ce-fila[aria-pressed=true] { background: var(--ce-azul); border-color: var(--ce-azul); color: #fff; }
+.ce-fila[aria-pressed=true] span { color: #fff; }
+.ce-tarjeta { background: #fff; border: 2px solid var(--ce-borde); border-radius: 4px; padding: 14px 16px; }
+.ce-tarjeta > b { display: block; font-size: 24px; line-height: 1.2; overflow-wrap: anywhere; }
+.ce-tarjeta > span { display: block; font-size: 19px; color: var(--ce-suave); margin-top: 4px; }
+.ce-tarjeta ul { list-style: none; margin: 10px 0 0; padding: 0; }
+.ce-tarjeta li { border-top: 1px solid var(--ce-borde); padding: 8px 0; font-size: 20px; overflow-wrap: anywhere; }
+.ce-tarjeta li strong { white-space: nowrap; }
+.ce-tarjeta li small { display: block; font-size: 19px; color: var(--ce-suave); }
+.ce-tarjeta li small.falta { color: #8b1c26; font-weight: 700; }
+.ce-tilde { display: flex; align-items: center; gap: 14px; min-height: 60px; font-size: 20px; }
+.ce-tilde input { flex: none; width: 34px; height: 34px; accent-color: var(--ce-azul); }
+
+/* Gerente: la franja de aviso va arriba del asistente, sin taparlo */
+.gv { height: 100vh; height: 100dvh; display: flex; flex-direction: column; }
+.gv[hidden] { display: none; }
+.gv > .celu { flex: 1; min-height: 0; height: auto; width: 100%; }
+.gv-aviso { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; max-width: 640px; margin: 0 auto; min-height: 64px; padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top)); border: 0; border-bottom: 3px solid #b7892b; background: #f6ecd6; color: #0f2336; font: 700 20px/1.25 'Montserrat', sans-serif; text-align: left; cursor: pointer; }
+.gv-aviso span:last-child { flex: none; text-decoration: underline; }
+.ce-comprobante { --as-noche: #0f2336; --as-noche2: #1d3442; --as-dorado: #b7892b; --as-borde: #b8c4cc; --as-texto: #2b3f4d; }

@@ -1,60 +1,24 @@
 // Pantalla del operario. Pensada para el celular y para gente poco acostumbrada a la tecnología: se carga un número por vez.
-// Inicio → Cargar kilos (pedido → producto por producto) o Contar la cámara (corte → kilos).
+// Inicio → Cargar kilos (pedido → producto por producto), Vender (ventas/VentaOperario.jsx) o Contar la cámara (corte → kilos).
 import { useMemo, useState } from 'react';
-import { Boton, Dos, Numero, Pantalla, VerMas } from './ui';
+import CargarKilos from './CargarKilos';
+import { Boton, Dos, Pantalla, VerMas } from './ui';
 import { usePaso } from './usePaso';
+import { kilos, nombreCliente } from './ventas/textos';
+import VentaOperario, { MisVentas } from './ventas/VentaOperario';
 import { useFirebase } from 'mireparto-react/src/compartido/sesion.js';
 import {
-  usePedidos, useCortes, useStockReal, kgDe, renglonesDe, getLocalDateString, sumarDias, filtrarPorTexto, claveCorte, leerKg, pareceRaro,
+  usePedidos, useCortes, useStockReal, kgDe, renglonesDe, getLocalDateString, sumarDias, filtrarPorTexto, claveCorte, kgPedidos,
 } from 'mireparto-react/src/compartido/operario.js';
 
 const DE_A = 8;
-const nombreCliente = (c) => String(c || '').split(' · ')[0];
-const kilos = (n) => `${Number(n).toLocaleString('es-AR')} kg`;
-
-/** Un número grande y un botón. Si parece un error de dedo, pregunta antes de guardar. */
-function CargarKilos({ titulo, arriba, detalle, inicial = '', comparar, minimo = 0, volver, guardar }) {
-  const [texto, setTexto] = useState(inicial);
-  const [aviso, setAviso] = useState('');
-  const [dudoso, setDudoso] = useState(null);
-  const [guardando, setGuardando] = useState(false);
-  const mandar = async (kg) => {
-    setGuardando(true); setAviso('');
-    try { await guardar(kg); }
-    catch { setAviso('No se guardó. Fijate si hay señal y probá de nuevo.'); setGuardando(false); setDudoso(null); }
-  };
-  const aceptar = () => {
-    if (guardando) return;
-    const { kg, error } = leerKg(texto);
-    if (error || kg < minimo) { setAviso(error || 'Poné los kilos.'); return; }
-    if (pareceRaro(kg, comparar)) { setDudoso(kg); return; }
-    mandar(kg);
-  };
-  if (dudoso != null) {
-    return (
-      <Pantalla titulo={titulo} alVolver={() => setDudoso(null)}>
-        <h2 className="ce-titulo">¿Son {kilos(dudoso)}?</h2>
-        <p className="ce-texto">{arriba}. {detalle}</p>
-        <Boton clase="fuerte alto" disabled={guardando} onClick={() => mandar(dudoso)}>{guardando ? 'Guardando…' : 'Sí, está bien'}</Boton>
-        <Boton onClick={() => setDudoso(null)}>No, lo corrijo</Boton>
-      </Pantalla>
-    );
-  }
-  return (
-    <Pantalla titulo={titulo} alVolver={volver}>
-      <h2 className="ce-titulo">{arriba}</h2>
-      {detalle && <p className="ce-texto">{detalle}</p>}
-      <Numero etiqueta={`Kilos de ${arriba}`} unidad="kg" valor={texto} alCambiar={(t) => { setTexto(t); setAviso(''); }} alAceptar={aceptar} />
-      {aviso && <div className="ce-aviso mal" role="alert">{aviso}</div>}
-      <Boton clase="fuerte" disabled={guardando} onClick={aceptar}>{guardando ? 'Guardando…' : 'Guardar'}</Boton>
-    </Pantalla>
-  );
-}
 
 const sinPesar = (p) => renglonesDe(p).filter((r) => !(kgDe(r) > 0));
 
 function Kilos({ paso, ir, cambiar, volver }) {
   const hoy = getLocalDateString();
+  const { user, acceso } = useFirebase();
+  const quien = { por: (user?.email || '').toLowerCase(), nombre: acceso.nombre || '' }; // le avisa al gerente qué se cargó
   const [dia, setDia] = useState('hoy');
   const { pedidos, loading, pesarRenglon } = usePedidos(dia === 'hoy' ? hoy : sumarDias(hoy, 1));
   const [ver, setVer] = useState('faltan');
@@ -68,9 +32,9 @@ function Kilos({ paso, ir, cambiar, volver }) {
     if (renglon) {
       return (
         <CargarKilos key={renglon.id} titulo="Kilos" arriba={nombreCliente(pedido.cliente)} detalle={`Pidió: ${renglon.texto}`} inicial={renglon.kg || ''}
-          comparar={leerKg(/^\s*([\d.,]+)\s*(kg|kilos?)\b/i.exec(renglon.texto)?.[1]).kg} minimo={0.001} volver={volver}
+          comparar={kgPedidos(renglon.texto)} minimo={0.001} volver={volver}
           guardar={async (kg) => {
-            await pesarRenglon(pedido.id, renglon.id, String(kg).replace('.', ','));
+            await pesarRenglon(pedido.id, renglon.id, String(kg).replace('.', ','), quien);
             const sigue = sinPesar(pedido).find((r) => r.id !== renglon.id);
             if (sigue) cambiar({ ver: 'kilos', pedido: pedido.id, producto: sigue.id }); else volver();
           }} />
@@ -157,11 +121,15 @@ export default function Operario() {
   const pasos = usePaso();
   if (pasos.paso.ver === 'kilos') return <Kilos {...pasos} />;
   if (pasos.paso.ver === 'camara') return <Camara {...pasos} />;
+  if (pasos.paso.ver === 'venta') return <VentaOperario {...pasos} />;
+  if (pasos.paso.ver === 'mandadas') return <MisVentas {...pasos} />;
   return (
     <Pantalla titulo="Mi trabajo">
       <h2 className="ce-titulo">¿Qué vas a hacer?</h2>
       <Boton clase="fuerte alto" onClick={() => pasos.ir({ ver: 'kilos' })}>Cargar los kilos de los pedidos</Boton>
+      <Boton clase="fuerte alto" onClick={() => pasos.ir({ ver: 'venta' })}>Vender a un cliente</Boton>
       <Boton clase="fuerte alto" onClick={() => pasos.ir({ ver: 'camara' })}>Contar lo que hay en la cámara</Boton>
+      <Boton onClick={() => pasos.ir({ ver: 'mandadas' })}>Ver lo que vendí hoy</Boton>
     </Pantalla>
   );
 }
