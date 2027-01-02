@@ -1,6 +1,7 @@
 // La cuenta del cliente: ingreso, registro, inicio con botones grandes, y una pantalla para cada cosa.
 // Las listas se piden de a páginas, y solo cuando se abre su pantalla. Los textos de los datos van siempre con
 // textContent (nunca como HTML), para que nada de lo que venga de afuera pueda meter código en la página.
+import { abrirMapaGoogle, type MapaCamioneta, type Punto } from './mapa';
 import { enlaceNoSirve, sinSenal, textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -404,30 +405,51 @@ export const iniciarCuenta = async () => {
   const mapa = $<HTMLDialogElement>('mapa-dialogo');
   let reloj: number | undefined;
   let punto = '';
+  let google: MapaCamioneta | null = null;
+  let vez = 0; // cada vez que se abre: lo que llegue tarde de una anterior no se dibuja
+  const soltarMapa = () => { vez += 1; punto = ''; google = null; $('mapa-google').replaceChildren(); $('mapa-google').hidden = true; renovarMarco('mapa-marco'); $('mapa-marco').hidden = true; };
+  // El de reserva, sin nuestros colores: cuando no hay clave de Google o Google no responde.
+  const mapaDeReserva = (u: Punto) => {
+    google = null;
+    $('mapa-google').hidden = true;
+    const caja = [u.lng - 0.012, u.lat - 0.009, u.lng + 0.012, u.lat + 0.009].map((n) => n.toFixed(4)).join(',');
+    renovarMarco('mapa-marco', { src: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(caja)}&layer=mapnik&marker=${encodeURIComponent(`${u.lat},${u.lng}`)}` });
+    $('mapa-marco').hidden = false;
+  };
   $('mapa-cerrar').addEventListener('click', () => mapa.close());
-  mapa.addEventListener('close', () => { window.clearInterval(reloj); punto = ''; renovarMarco('mapa-marco'); });
+  mapa.addEventListener('close', () => { window.clearInterval(reloj); soltarMapa(); });
   const abrirMapa = (p: Pedido) => {
+    soltarMapa();
+    const esta = vez;
+    let ultimo: Punto | null = null;
     const actualizar = async () => {
       if (document.hidden) return;
       try {
         const r = await api.seguimiento(p.id);
-        if (!mapa.open) return;
+        if (esta !== vez) return;
         const u = r.ubicacion;
-        $('mapa-marco').hidden = !u;
+        if (!u && punto) { soltarMapa(); vez = esta; }
         $('mapa-texto').textContent = u ? `La camioneta estaba cerca de este punto a las ${hora(u.hora)}. Se actualiza solo.`
           : r.estado === 'entregado' ? 'Tu pedido ya fue entregado.'
             : r.estado === 'no-entregado' ? 'No pudimos entregar tu pedido. Escribinos por el chat.'
               : 'Todavía no vemos la camioneta en camino. Dejá esta ventana abierta y te la mostramos cuando salga.';
         if (r.estado === 'entregado' || r.estado === 'no-entregado') window.clearInterval(reloj);
-        if (u && punto !== `${u.lat},${u.lng}`) {
-          punto = `${u.lat},${u.lng}`;
-          const caja = [u.lng - 0.012, u.lat - 0.009, u.lng + 0.012, u.lat + 0.009].map((n) => n.toFixed(4)).join(',');
-          renovarMarco('mapa-marco', { src: `https://www.openstreetmap.org/export/embed.html?bbox=${encodeURIComponent(caja)}&layer=mapnik&marker=${encodeURIComponent(punto)}` });
-        }
+        if (!u || punto === `${u.lat},${u.lng}`) return;
+        const primero = !punto;
+        punto = `${u.lat},${u.lng}`;
+        ultimo = u;
+        if (google) google.mover(u);
+        else if (primero) {
+          $('mapa-google').hidden = false; // Google necesita el lugar ya medido
+          const nuevo = await abrirMapaGoogle($('mapa-google'), u, () => { if (esta === vez && ultimo) mapaDeReserva(ultimo); });
+          if (esta !== vez || !punto) return;
+          google = nuevo;
+          if (!nuevo) mapaDeReserva(ultimo);
+          else nuevo.mover(ultimo); // pudo moverse mientras cargaba
+        } else if (!$('mapa-marco').hidden) mapaDeReserva(u);
       } catch (e) { $('mapa-texto').textContent = textoDeError(e); }
     };
     $('mapa-texto').textContent = 'Buscando la camioneta…';
-    $('mapa-marco').hidden = true;
     mapa.showModal();
     window.clearInterval(reloj);
     reloj = window.setInterval(() => void actualizar(), 30_000);

@@ -149,7 +149,7 @@ export const textoDeError = (e: unknown): string => {
     'auth/invalid-credential': noCoincide,
     'auth/wrong-password': noCoincide,
     'auth/user-not-found': noCoincide,
-    'auth/user-disabled': 'Esa cuenta está bloqueada. Llamanos y lo vemos.',
+    'auth/user-disabled': 'Esa cuenta está bloqueada. Escribinos por WhatsApp al 11 7350-8899 y lo vemos.',
     'auth/email-already-in-use': 'Ese mail ya tiene una cuenta. Entrá con tu clave.',
     'auth/weak-password': 'La clave tiene que tener 8 letras o números, o más.',
     'auth/password-does-not-meet-requirements': 'Esa clave es muy fácil. Probá con una más larga, con letras y números.',
