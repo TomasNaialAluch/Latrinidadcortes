@@ -33,7 +33,7 @@
     "firebase": "^12.19.0",
     "gsap": "^3.15.0",
     "html-to-image": "^2.3.86",
-    "mireparto-react": "github:TomasNaialAluch/Reparto#caaf0176ca2faffa393189b94077c733acdeee82",
+    "mireparto-react": "github:TomasNaialAluch/Reparto#ba26b5906ecf4f7720576761b27f0f6828f910f4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"
