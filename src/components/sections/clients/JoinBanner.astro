@@ -1,5 +1,4 @@
 ---
-import site from '../../../data/site.json';
 import { whatsappLink } from '../../../utils/whatsapp';
 
 const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.');
@@ -15,7 +14,6 @@ const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.')
       {whatsapp && (
         <a class="btn" href={whatsapp} target="_blank" rel="noopener" data-abrir-chat>Pedir cotización</a>
       )}
-      <a class="btn join__call" href={`tel:${site.phoneLink}`}>Llamar {site.phone}</a>
     </div>
   </div>
 </section>
@@ -41,15 +39,5 @@ const whatsapp = whatsappLink('Hola, quiero cotizar productos para mi negocio.')
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--space-md);
-  }
-
-  .join__call {
-    background: transparent;
-    color: var(--color-ink);
-  }
-
-  .join__call:hover {
-    background: var(--color-ink);
-    color: var(--color-white);
   }
 </style>
