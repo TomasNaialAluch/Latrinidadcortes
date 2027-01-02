@@ -1,5 +1,6 @@
 // Lo primero que se ve: pocas cosas para elegir y las charlas que quedaron abiertas.
 import { useState } from 'react';
+import { direccionMiReparto } from 'mireparto-react/src/compartido/gerente.js';
 import { comoQuedo, tituloDe, vacia } from './charlas';
 import { OTRAS, PRINCIPALES } from './tareas';
 
@@ -30,6 +31,7 @@ const Inicio = ({ charlas, masCosas, alElegir, alMasCosas, alAbrir, alCerrar, al
           {abiertas.length > cuantas && <button type="button" className="celu__segundo" onClick={() => setCuantas(cuantas + DE_A)}>Ver más (quedan {abiertas.length - cuantas})</button>}
         </section>
       )}
+      {masCosas && <a className="celu__salir celu__completo" href={direccionMiReparto()} target="_blank" rel="noopener noreferrer">Abrir Mi Reparto completo</a>}
       {masCosas && alSalir && <button type="button" className="celu__salir" onClick={alSalir}>Salir de mi cuenta</button>}
     </main>
   );
