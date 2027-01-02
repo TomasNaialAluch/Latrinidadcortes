@@ -1,7 +1,7 @@
 // Una charla: se le habla o escribe, y contesta con cosas que se tocan. Queda armada aunque no se esté mirando, así lo que se
 // estaba corrigiendo en una tarjeta sigue igual al volver.
 import React, { useEffect, useRef, useState } from 'react';
-import { NotaDeVoz, TarjetaAccionApp, TextoRico } from 'mireparto-react/src/compartido/gerente.js';
+import { direccionMiReparto, NotaDeVoz, TarjetaAccionApp, TarjetaMuestra, TextoRico } from 'mireparto-react/src/compartido/gerente.js';
 import QueHacerConComprobante from './QueHacerConComprobante';
 import { boletaIdDeAccion } from './comprobanteCelu';
 import { accionesDe, esPendiente, guardando } from './charlas';
@@ -97,8 +97,9 @@ const Charla = ({ charla, activa, nota, alHablar, alEnviar, alEscribir, alCambia
                       {esPedidos && <TarjetaPedidos accion={a} alCambiar={alCambiarAccion} alVerPedidos={alVerPedidos} />}
                       {a.tipo === 'app' && !esPedidos && a.estado !== 'dudosa' && <TarjetaAccionApp accion={a} alCambiar={alCambiarAccion} />}
                       {a.estado === 'dudosa' && <p className="cq-aviso cq-aviso--rojo">{a.resumen}: se cerró la app justo cuando se guardaba y no sé si quedó. Fijate antes de pedirlo de nuevo.</p>}
+                      {a.tipo === 'mostrar' && (a.accion === 'boleta_ver' ? <QueHacerConComprobante boletaId={a.datos.boleta.id} abierto /> : <TarjetaMuestra accion={a} />)}
                       {a.tipo === 'cambio' && <p className="cq-aviso">Este cambio se confirma desde la compu: {a.resumen}</p>}
-                      {a.tipo === 'abrir' && <a className="as-abrir celu__abrir" href={a.ruta}>Ir a {a.titulo}</a>}
+                      {a.tipo === 'abrir' && <a className="as-abrir celu__abrir" href={`${direccionMiReparto()}${a.ruta}`} target="_blank" rel="noopener noreferrer">Abrir {a.titulo} en Mi Reparto</a>}
                       {boletaId && <QueHacerConComprobante boletaId={boletaId} abierto={!!a.reciente} conFactura={a.kind === 'factura' || !!a.resultado?.numero} />}
                     </React.Fragment>
                   );
