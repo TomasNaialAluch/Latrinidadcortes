@@ -12,6 +12,7 @@ import VentasGerente from './ventas/VentasGerente';
 import { useNovedadesReparto } from 'mireparto-react/src/compartido/reparto.js';
 import AvisoReparto, { useRepartoVisto, useSonidoReparto } from './reparto/AvisoReparto';
 import RepartoGerente from './reparto/RepartoGerente';
+import UsuariosGerente from './usuarios/UsuariosGerente';
 
 const SE_DUERME_MS = 10 * 60_000;
 
@@ -35,12 +36,14 @@ export default function Gerente() {
   useSonidoReparto(reparto);
   const enVentas = ['ventas', 'kilos'].includes(pasos.paso.ver);
   const enReparto = pasos.paso.ver === 'reparto';
+  const enUsuarios = pasos.paso.ver === 'usuarios';
   return (
     <>
       {enReparto && <RepartoGerente datos={reparto} alVer={visto.marcar} volver={pasos.volver} />}
+      {enUsuarios && <UsuariosGerente {...pasos} />}
       {enVentas && <VentasGerente {...pasos} datos={operario} borradores={borradores} alVerKilos={marcar} />}
       {/* El asistente queda armado aunque no se vea: al volver sigue la charla y lo que estaba sin confirmar. */}
-      <div className="gv" hidden={enVentas || enReparto}>
+      <div className="gv" hidden={enVentas || enReparto || enUsuarios}>
         <AvisoOperario ventas={operario.ventas} sinVer={sinVer} alAbrir={(ver) => { if (ver === 'kilos') marcar(); pasos.ir({ ver }); }} />
         <AvisoReparto sinVer={visto.sinVer} alAbrir={() => { visto.marcar(); pasos.ir({ ver: 'reparto' }); }} />
         <PantallaCelu chat={chat} interpretar={interpretar} alSalir={() => { olvidarCharlas(); salir(); }} />

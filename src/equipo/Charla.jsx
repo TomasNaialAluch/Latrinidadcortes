@@ -10,7 +10,7 @@ import TarjetaPedidos from './vistas/TarjetaPedidos';
 import VistaPedidos from './vistas/VistaPedidos';
 
 const seTocaEnLaPantalla = (a) => a.tipo === 'vista' || a.kind === 'pedidos_varios';
-const enKilos = (e) => e.target.matches('.vp input, .vp select');
+const enKilos = (e) => e.target.matches('.vp input, .vp select, .fp input:not([type=checkbox])');
 
 const Charla = ({ charla, activa, nota, alHablar, alEnviar, alEscribir, alCambiarAccion, alVerPedidos, alTerminar }) => {
   const { mensajes, texto, pensando, paso, tarea } = charla;

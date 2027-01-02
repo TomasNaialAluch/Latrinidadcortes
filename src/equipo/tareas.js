@@ -8,6 +8,7 @@ export const PRINCIPALES = [
 ];
 export const OTRAS = [
   { id: 'operario', titulo: 'Lo del operario', ver: 'ventas' },
+  { id: 'usuarios', titulo: 'Usuarios del equipo', ver: 'usuarios' },
   { id: 'factura', titulo: 'Hacer una factura', pedido: 'Quiero hacer una factura', pregunta: '¿A quién le facturás y qué?', ejemplo: 'A Don Julio, la boleta de ayer, con IVA' },
   { id: 'mercaderia', titulo: 'Anotar mercadería que entró', pedido: 'Quiero anotar mercadería que entró', pregunta: '¿De quién es y qué trajo?', ejemplo: 'Frigorífico Sur, 120 kilos de nalga y 45 de peceto' },
   { id: 'gasto', titulo: 'Anotar un gasto', pedido: 'Quiero anotar un gasto', pregunta: '¿En qué se gastó y cuánto?', ejemplo: 'Nafta de la camioneta, 35 mil pesos' },
