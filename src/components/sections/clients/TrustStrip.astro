@@ -16,7 +16,7 @@ import site from '../../../data/site.json';
       {site.hours.map((line) => <span>{line}</span>)}
     </li>
     <li>
-      <strong><a href={`tel:${site.phoneLink}`}>{site.phone}</a></strong>
+      <strong><a href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">{site.whatsappLabel}</a></strong>
       <a href={site.instagram} target="_blank" rel="noopener">Seguinos en Instagram →</a>
     </li>
   </ul>

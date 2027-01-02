@@ -1,22 +1,20 @@
 // Chat de pedidos de Frigorífico La Trinidad.
 // Pide nombre y teléfono y habla con /api/chat, que Firebase Hosting manda a la función chatWeb.
-// Los pedidos confirmados y lo que tenga que atender una persona llegan a la página Hoy de Mi Reparto.
+// Los pedidos, los presupuestos y los reclamos llegan a Pedidos, en Mi Reparto.
 (() => {
   'use strict';
 
   const ENDPOINT = '/api/chat';
   const CLAVE = 'lt_chat_sesion';
   const CLAVE_CONTACTO = 'lt_chat_contacto';
-  // WhatsApp de la persona que atiende, con el saludo ya escrito para que el cliente solo mande.
-  const PERSONA = '+54 9 11 5095-1681';
-  const WHATSAPP = `https://wa.me/5491150951681?text=${encodeURIComponent('Hola, quiero hacer una consulta.')}`;
+  // Acá contesta siempre el bot: no se pasan teléfonos. Si pide una persona, el bot se lo explica.
   const PIDE_PERSONA = /\b(habl\w*|comunic\w*|contact\w*|pasa(me|r)|atienda)\b.*\b(persona|alguien|humano|vendedor|encargado|asesor)\b|^(una )?(persona|humano|asesor)$/;
   const ESPERA_MAX_MS = 25000;
   const ROSITA = 'https://rosita-lista.web.app/';
   // Número que entiende el bot y cómo se muestra en la lista. 'minorista' lo contesta la página.
   const OPCIONES = [
     ['1', 'Hacer un pedido'], ['minorista', 'Pedidos minoristas (para tu casa)'], ['2', 'Solicitar presupuesto'], ['3', 'Horarios y ubicación'],
-    ['4', 'Precios'], ['5', 'Promociones'], ['7', 'Hablar con una persona'],
+    ['4', 'Precios'], ['5', 'Promociones'], ['7', 'Otra consulta'],
   ];
 
   const nuevaSesion = () => {
@@ -87,7 +85,6 @@
     .ltc-lista{display:flex;flex-direction:column;margin:8px -10px 0;white-space:normal}
     .ltc-lista button{border:0;border-top:1px solid #d8d5cd;background:transparent;color:#2f6475;padding:12px 14px;text-align:center;font:700 15px/1.3 Archivo,system-ui,sans-serif;cursor:pointer}
     .ltc-lista button:hover{background:#eef4f6}
-    .ltc-lista a.ltc-wsp{display:block;border-top:1px solid #d8d5cd;background:#1f7a45;color:#fff;padding:14px;text-align:center;text-decoration:none;font:800 16px/1.3 Archivo,system-ui,sans-serif}
     .ltc-lista a.ltc-rosita{display:block;border-top:1px solid #d8d5cd;background:#8c2f4a;color:#fff;padding:14px;text-align:center;text-decoration:none;font:800 16px/1.3 Archivo,system-ui,sans-serif}
     .ltc-lista button:disabled{opacity:.55;cursor:not-allowed}
     .ltc-m.ltc-precios{align-self:stretch;max-width:100%;padding:10px;white-space:normal;flex:none}
@@ -210,12 +207,7 @@
   enviar.appendChild(dibujo('M3 20l18-8L3 4v6l12 2-12 2z', { fill: 'currentColor' }));
   form.append(campo, enviar);
 
-  const nota = el('div', 'ltc-nota', 'Usamos tus datos solo para tu pedido. ¿Preferís una persona? ');
-  const enlace = el('a', '', 'WhatsApp');
-  enlace.href = WHATSAPP;
-  enlace.target = '_blank';
-  enlace.rel = 'noopener';
-  nota.appendChild(enlace);
+  const nota = el('div', 'ltc-nota', 'Usamos tus datos solo para contestarte y tomar tu pedido.');
   const sugerencias = el('div', 'ltc-sugerencias');
   sugerencias.setAttribute('role', 'listbox');
   sugerencias.setAttribute('aria-label', 'Productos');
@@ -571,27 +563,6 @@
     await mandar(`precio de ${producto}`, false, false, espera);
   };
 
-  /** El número de la persona, a un toque de WhatsApp, y la alternativa de seguir en el chat. */
-  const mostrarPersona = () => {
-    // Lo que estaba esperando nombre o teléfono queda sin efecto: para hablar no hace falta.
-    pendiente = null;
-    prepararCampo();
-    msgs.querySelector('.ltc-persona')?.remove();
-    const m = burbuja(`Para hablar con una persona, escribinos por WhatsApp al ${PERSONA}.
-O si preferís, hacé tu pedido acá mismo con nuestro asistente.`, 'ltc-persona');
-    const lista = el('div', 'ltc-lista');
-    const wsp = el('a', 'ltc-wsp', 'Abrir WhatsApp');
-    wsp.href = WHATSAPP;
-    wsp.target = '_blank';
-    wsp.rel = 'noopener';
-    const pedido = el('button', '', 'Hacer el pedido acá');
-    pedido.type = 'button';
-    pedido.addEventListener('click', () => elegir(...OPCIONES[0]));
-    lista.append(wsp, pedido);
-    m.appendChild(lista);
-    msgs.scrollTop = msgs.scrollHeight;
-  };
-
   /** Los pedidos para la casa van a Rosita: se explica y queda el botón para ir. */
   const mostrarMinorista = () => {
     pendiente = null;
@@ -609,13 +580,9 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
 
   const escribir = () => {
     ocultarSugerencias();
-    if (PIDE_PERSONA.test(sinTildes(campo.value).trim())) {
-      burbuja(campo.value.trim(), 'ltc-yo');
-      campo.value = '';
-      return mostrarPersona();
-    }
-    // Preguntar un precio mientras se piden los datos no es dar el nombre: se contesta la pregunta.
-    if (pendiente && /\b(precios?|cuanto)\b/.test(sinTildes(campo.value))) {
+    // Preguntar un precio o pedir una persona mientras se piden los datos no es dar el nombre: se contesta.
+    const escrito = sinTildes(campo.value).trim();
+    if (pendiente && (/\b(precios?|cuanto)\b/.test(escrito) || PIDE_PERSONA.test(escrito))) {
       pendiente = null;
       prepararCampo();
     }
@@ -630,7 +597,7 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
       const b = el('button', '', rotulo);
       b.type = 'button';
       b.addEventListener('click', () => {
-        const propia = { 7: mostrarPersona, minorista: mostrarMinorista }[numero];
+        const propia = { minorista: mostrarMinorista }[numero];
         if (!propia) return elegir(numero, rotulo);
         burbuja(rotulo, 'ltc-yo');
         propia();
@@ -652,12 +619,10 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
     mostrarOpciones('¡Hola! ¿En qué te puedo ayudar?\nSi lo que buscás no está en la lista, preguntame.');
   };
 
-  const abrir = (porContacto) => {
+  const abrir = () => {
     panel.classList.add('ltc-abierto');
     boton.style.display = 'none';
-    // Quien entra por "Contacto" ve directo el número, sin el menú delante.
-    if (porContacto === true) { saludado = true; mostrarPersona(); }
-    else if (!saludado) saludar();
+    if (!saludado) saludar();
     campo.focus();
   };
   const cerrarPanel = () => {
@@ -672,7 +637,7 @@ Entrá, elegí lo que necesites y hacé tu pedido ahí.`, 'ltc-minorista');
     const enlace = e.target.closest?.('[data-abrir-chat]');
     if (!enlace || e.ctrlKey || e.metaKey || e.shiftKey) return;
     e.preventDefault();
-    abrir(enlace.hasAttribute('data-contacto'));
+    abrir();
     if (enlace.dataset.producto) consultarPrecio(enlace.dataset.producto);
   });
   cerrar.addEventListener('click', cerrarPanel);
