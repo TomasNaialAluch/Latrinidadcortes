@@ -4,6 +4,9 @@
 import { abrirMapaGoogle, type MapaCamioneta, type Punto } from './mapa';
 import { enlaceNoSirve, sinSenal, textoDeError, type Api, type Comprobante, type Cuenta, type Filtros, type Mensaje, type Pagina, type Pedido } from './api';
 
+/** La app instalada de los clientes (apps/): es esta misma pantalla, sin el resto de la página. */
+const EN_APP = import.meta.env.PUBLIC_APP === 'clientes';
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const pesos = (n: number) => `$ ${n.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fechaCorta = (f: string) => { const [y, m, d] = f.split('-'); return d ? `${d}/${m}/${y}` : f; };
@@ -99,6 +102,7 @@ export const iniciarCuenta = async () => {
 
   let cuenta: Cuenta | null = null;
   let mailActual = '';
+  let alSalir = ''; // mensaje para mostrar cuando se cierra la sesión sola
   let alEntrar = ''; // mensaje para mostrar apenas entra
 
   // ── Ingreso ──
@@ -607,6 +611,7 @@ export const iniciarCuenta = async () => {
     if (cuenta.faltaMail && await api.mailConfirmado()) cuenta = await api.miCuenta();
     if (cuenta.faltaMail) return pedirConfirmacion();
     // El equipo entra por la misma puerta, pero su parte está en otra página: un cliente nunca la baja.
+    if (cuenta.equipo && EN_APP) { alSalir = 'Esta app es para los clientes. Vos tenés otra: pedísela a un gerente.'; return void api.salir(); }
     if (cuenta.equipo) { location.replace('/equipo'); return; }
     if (!cuenta.registrada) { vista('registro'); return mostrarPaso(0); }
     const vinculada = cuenta.estado === 'vinculada';
@@ -641,7 +646,7 @@ export const iniciarCuenta = async () => {
   const alSesion = async () => {
     const sesion = sesionActual;
     aviso('cuenta-error'); aviso('cuenta-ok');
-    if (!sesion) { cuenta = null; dialogo.close(); mapa.close(); $('chat-msgs').replaceChildren(); pedidos.reiniciar(); comprobantes.reiniciar(); return vista('ingreso'); }
+    if (!sesion) { cuenta = null; dialogo.close(); mapa.close(); $('chat-msgs').replaceChildren(); pedidos.reiniciar(); comprobantes.reiniciar(); vista('ingreso'); aviso('cuenta-error', alSalir); alSalir = ''; return; }
     mailActual = sesion.mail;
     vista('cargando');
     try {

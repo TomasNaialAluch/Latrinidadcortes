@@ -3,7 +3,8 @@ import {
   consultarChat, datosComprobante, descargarPdf, fuentesComprobanteCss, htmlComprobanteMail, imprimirComprobante, leerUno, logoBlanco,
   mandarAlChat, MEDIDAS, nombreDeArchivo, pesos,
 } from 'mireparto-react/src/compartido/gerente.js';
-import { destinoDelChat, enlaceMail, enlaceWhatsApp, errorDelChat, invitacion, mailDeFicha } from './comprobanteCelu';
+import { destinoDelChat, enlaceMail, enlaceWhatsApp, errorDelChat, invitacion, mailDeFicha, textoMail } from './comprobanteCelu';
+import { EN_APP, prepararEnvio } from './envio';
 
 const abs = (url) => new URL(url, window.location.href).href;
 const cuantas = (html, clase) => Math.max(1, (html.match(new RegExp(`class="${clase}"`, 'g')) || []).length);
@@ -104,9 +105,14 @@ const Opciones = ({ boletaId, conFactura }) => {
   const mandarMail = async () => {
     setTrabajando('mail'); setResultado(null);
     try {
+      if (EN_APP) prepararEnvio({ mail, ...textoMail(comprobante) });
       const logo = abs(logoBlanco);
       const html = htmlComprobanteMail(comprobante, { logo, fuentesCss: fuentesComprobanteCss() });
       await descargarPdf({ html, ancho: MEDIDAS.mail.ancho, alto: cuantas(html, 'sheet') * MEDIDAS.mail.alto, selector: '.sheet', hoja: [210, 148.5], altoBloqueMm: 148.5, porPagina: 1 }, nombreDeArchivo(comprobante));
+      if (EN_APP) {
+        setResultado({ ok: true, texto: mail ? 'Elegí tu correo y mandalo: el PDF ya va adjunto.' : 'Elegí por dónde mandarlo. Este cliente no tiene mail en la ficha.' });
+        return;
+      }
       if (mail) window.location.href = enlaceMail({ mail, cliente: comprobante.cliente, fecha: comprobante.fecha });
       setResultado({ ok: true, texto: mail ? 'Se bajó el PDF. En el mail, adjuntalo y mandalo.' : 'Se bajó el PDF. Este cliente no tiene mail en la ficha: adjuntalo a mano.' });
     } catch (e) {

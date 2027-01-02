@@ -1,0 +1,7 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- El triángulo del logo y una pesa de balanza -->
+    <path android:strokeColor="#D9B25A" android:strokeWidth="3.5" android:strokeLineJoin="miter" android:pathData="M54,27L80,72H28z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M54,47a4,4 0 1 1 -0.01,0z" />
+    <path android:fillColor="#0F2336" android:pathData="M54,49.300a1.700,1.700 0 1 1 -0.010,0z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M48.500,54h11l3.500,14h-18z" />
+</vector>

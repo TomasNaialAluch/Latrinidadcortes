@@ -3,7 +3,8 @@
 // vista en la página, así que en Google tiene que estar limitada a nuestra dirección y solo a "Maps JavaScript API".
 import { crearMapaCamioneta } from 'mireparto-react/src/compartido/mapa.js';
 
-const CLAVE: string = import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY || '';
+// En la app instalada no sirve (no sale de nuestra dirección): ahí va el mapa de reserva.
+const CLAVE: string = import.meta.env.PUBLIC_APP ? '' : import.meta.env.PUBLIC_GOOGLE_MAPS_API_KEY || '';
 export interface Punto { lat: number; lng: number }
 export interface MapaCamioneta { mover: (p: Punto) => void; viva: (si: boolean) => void }
 
