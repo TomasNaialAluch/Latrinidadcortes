@@ -27,6 +27,7 @@ const pagina = <T extends { id: string; fecha: string }>(todos: T[], f: Filtros,
   return { items, siguiente: desde + items.length < lista.length ? items[items.length - 1].id : null };
 };
 
+let cuadras = 0; // la camioneta de mentira avanza una cuadra cada vez que se pregunta
 export const crearApiDemo = (modo: string): Api => {
   let sesion = modo !== 'login';
   let registrada = modo !== 'nueva';
@@ -61,7 +62,7 @@ export const crearApiDemo = (modo: string): Api => {
       : { respuestas: ['¡Hola! ¿Qué querés hacer?'], estado: 'menu' }),
     pedidos: (f) => demora(pagina(TODOS_PEDIDOS, f, (p) => `${p.fecha} ${p.renglones.join(' ')}`, (p) => p.estado)),
     comprobante: (id) => demora(TODOS_COMP.find((c) => c.id === id)!),
-    seguimiento: () => demora({ estado: 'armado' as const, ubicacion: { lat: -34.64, lng: -58.49, hora: new Date().toISOString() } }),
+    seguimiento: () => { cuadras += 1; return demora({ estado: 'armado' as const, ubicacion: { lat: -34.64 - cuadras / 1000, lng: -58.49 - cuadras / 1000, hora: new Date().toISOString() } }); },
     comprobantes: (f) => demora(pagina(TODOS_COMP, f, (c) => `${c.fecha} ${c.total} ${c.renglones.map((r) => r.producto).join(' ')}`)),
   };
 };

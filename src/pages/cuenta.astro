@@ -9,7 +9,6 @@ const I = {
   pedidos: '<path d="M2.500 6h11v11h-11z"/><path d="M13.500 10h4l4 3.500V17h-8"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',
   comprobantes: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/>',
   chat: '<path d="M4 5h16v11H10l-5 4v-4H4V5Z"/><path d="M8 9.500h8M8 12.500h5"/>',
-  telefono: '<path d="M5 4h4l2 5-2.500 1.500a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2Z"/>',
   candado: '<path d="M5 11h14v10H5z"/><path d="M8 11V7.500a4 4 0 0 1 8 0V11"/>',
   ir: '<path d="m9 5 7 7-7 7"/>',
   volver: '<path d="m15 5-7 7 7 7"/>',
@@ -138,7 +137,7 @@ const GOOGLE = '<svg class="ic-google" viewBox="0 0 48 48" aria-hidden="true"><p
         <p class="cuenta__mes" id="panel-mes" hidden>Compraste este mes<strong id="t-mes"></strong></p>
       </div>
       <p class="cuenta__aviso" id="panel-pendiente" hidden>Estamos confirmando tu local. Ya podés pedir. Cuando esté listo, acá vas a ver tus pedidos y comprobantes.</p>
-      <p class="cuenta__aviso" id="panel-bloqueada" hidden>Tu cuenta está bloqueada. Llamanos y lo vemos.</p>
+      <p class="cuenta__aviso" id="panel-bloqueada" hidden>Tu cuenta está bloqueada. Escribinos por WhatsApp y lo vemos.</p>
       <button class="op op--nuevo" type="button" id="ir-nuevo" hidden>
         <Fragment set:html={ic(I.comprobantes, 'ic op__ic')} /><span class="op__t">Tenés un comprobante nuevo<small>Tocá para verlo</small></span><Fragment set:html={ic(I.ir, 'ic op__ir')} />
       </button>
@@ -208,15 +207,17 @@ const GOOGLE = '<svg class="ic-google" viewBox="0 0 48 48" aria-hidden="true"><p
     </div>
 
     <aside class="cuenta__pie" aria-label="Ayuda">
-      <a class="op" href={`tel:${site.phoneLink}`}>
-        <Fragment set:html={ic(I.telefono, 'ic op__ic')} /><span class="op__t">¿Necesitás ayuda? Llamanos<small>{site.phone}</small><small>{site.hours[0]}</small></span>
+      <!-- Solo el WhatsApp del asistente: el fijo y el WhatsApp de pedidos a mano no se publican. -->
+      <a class="op" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">
+        <Fragment set:html={ic(I.chat, 'ic op__ic')} /><span class="op__t">¿Necesitás ayuda? Escribinos por WhatsApp<small>{site.whatsappLabel}</small><small>Te contesta nuestro asistente</small></span>
       </a>
       <p class="cuenta__privado"><Fragment set:html={ic(I.candado)} /><span>Tus datos son privados. Ningún otro cliente puede verlos.</span></p>
     </aside>
   </section>
 
   <dialog class="cuenta__dialogo" id="mapa-dialogo" aria-label="Por dónde viene tu pedido">
-    <p class="cuenta__texto" id="mapa-texto" role="status"></p>
+    <div class="mapa__cabeza"><h2>Por dónde viene tu pedido</h2><p id="mapa-texto" role="status"></p></div>
+    <div id="mapa-google" class="mapa__google" role="region" aria-label="Mapa con la camioneta" hidden></div>
     <iframe id="mapa-marco" title="Mapa con la camioneta" referrerpolicy="no-referrer-when-downgrade" hidden></iframe>
     <div class="cuenta__barra"><button type="button" class="cb cb--fuerte" id="mapa-cerrar">Cerrar</button></div>
   </dialog>
@@ -338,6 +339,7 @@ const GOOGLE = '<svg class="ic-google" viewBox="0 0 48 48" aria-hidden="true"><p
 
   .cuenta__pie { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--linea); }
   .cuenta:has([data-vista="chat"]:not([hidden])) .cuenta__pie { display: none; } /* en el chat, el lugar es para escribir */
+  body:has(.cuenta) .footer li:has(a[href^="tel:"]) { display: none; } /* en la cuenta no se da el fijo */
   .cuenta__privado { display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0 0; color: var(--gris); font-size: 1.15rem; line-height: 1.35; }
 
   .cuenta__dialogo { width: min(480px, 100vw); height: min(900px, 100dvh); max-width: none; max-height: none; margin: auto; padding: 0; border: 0; background: #f4efe4; }
@@ -345,6 +347,10 @@ const GOOGLE = '<svg class="ic-google" viewBox="0 0 48 48" aria-hidden="true"><p
   .cuenta__dialogo::backdrop { background: rgb(0 0 0 / 0.7); }
   .cuenta__dialogo iframe { flex: 1; width: 100%; border: 0; }
   .cuenta__dialogo .cuenta__texto { padding: 1rem; margin: 0; }
+  .mapa__cabeza { padding: 1.1rem 1.1rem 1.2rem; background: linear-gradient(160deg, var(--azul), var(--azul-2)); color: #fff; }
+  .mapa__cabeza h2 { margin: 0 0 0.35rem; color: #fff; font-size: 1.5rem; line-height: 1.2; text-transform: none; }
+  .mapa__cabeza p { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+  .mapa__google { flex: 1; min-height: 0; }
   .cuenta__barra { display: flex; gap: 0.5rem; margin-top: auto; padding: 0.75rem; background: #fff; }
   .cuenta__barra .cb { flex: 1; margin: 0; }
   @media (prefers-reduced-motion: reduce) { .cb, .op { transition: none; } .cuenta__espera::before { animation: none; } }
