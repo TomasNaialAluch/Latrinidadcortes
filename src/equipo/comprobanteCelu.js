@@ -49,9 +49,13 @@ export const errorDelChat = (e) => {
   return e?.message || 'No se pudo mandar. Probá de nuevo.';
 };
 
+export const textoMail = ({ cliente, fecha }) => ({
+  asunto: `Comprobante de venta ${fecha}`.trim(),
+  cuerpo: `Hola ${cliente}, te mando el comprobante de venta del ${fecha}. Está adjunto en PDF. ¡Gracias!`,
+});
+
 /** Enlace para abrir el correo del celular con el asunto y el texto armados (el PDF se adjunta a mano). */
 export const enlaceMail = ({ mail, cliente, fecha }) => {
-  const asunto = `Comprobante de venta ${fecha}`.trim();
-  const cuerpo = `Hola ${cliente}, te mando el comprobante de venta del ${fecha}. Está adjunto en PDF. ¡Gracias!`;
+  const { asunto, cuerpo } = textoMail({ cliente, fecha });
   return `mailto:${mail}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
 };

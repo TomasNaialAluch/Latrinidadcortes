@@ -9,7 +9,7 @@ const motivo = (e) => {
   return 'El usuario o la clave no están bien. Fijate y probá de nuevo.';
 };
 
-export default function Entrar() {
+export default function Entrar({ titulo = 'Reparto', frase = 'Entrá para ver tu reparto' }) {
   const [usuario, setUsuario] = useState('');
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
@@ -21,8 +21,8 @@ export default function Entrar() {
     try { await entrarConClave(usuario, clave); } catch (err) { setError(motivo(err)); setOcupado(false); }
   };
   return (
-    <Pantalla titulo="Reparto">
-      <h2 className="ce-titulo">Entrá para ver tu reparto</h2>
+    <Pantalla titulo={titulo}>
+      <h2 className="ce-titulo">{frase}</h2>
       <form className="ac-form" onSubmit={entrar} noValidate>
         <label className="ac-campo">Tu usuario<input value={usuario} onChange={(e) => setUsuario(e.target.value)} autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
         {/* La clave se ve mientras se escribe: se equivocan menos, y el celular es de cada uno. */}

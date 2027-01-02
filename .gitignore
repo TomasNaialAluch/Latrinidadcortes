@@ -8,3 +8,7 @@ dist/
 *.keystore
 keystore.properties
 *.apk
+# Las apps (apps/): lo que se genera
+apps/www/
+apps/salida/
+apps/android/app/src/*/assets/

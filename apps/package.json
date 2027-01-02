@@ -1,0 +1,21 @@
+{
+  "name": "la-trinidad-apps",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Las apps Android de gerentes, operarios y clientes. Las pantallas son las de la página; acá está solo lo del celular.",
+  "scripts": {
+    "armar": "node armar.mjs",
+    "apk": "node armar.mjs --apk"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@fontsource-variable/archivo": "^5.3.0",
+    "@fontsource/montserrat": "^5.3.1"
+  },
+  "devDependencies": {
+    "vite": "^7.1.7"
+  }
+}
