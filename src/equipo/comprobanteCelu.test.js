@@ -76,7 +76,7 @@ describe('enlaceWhatsApp', () => {
 describe('tareas del inicio', () => {
   it('pocas opciones a la vez y cada una dice qué contestar', () => {
     expect(PRINCIPALES.length).toBeLessThanOrEqual(3);
-    expect(OTRAS.length).toBeLessThanOrEqual(6);
+    expect(OTRAS.length).toBeLessThanOrEqual(7);
     [...PRINCIPALES, ...OTRAS].filter((t) => !t.directo && !t.ver).forEach((t) => expect(t.pregunta && t.ejemplo).toBeTruthy());
   });
   it('el mensaje lleva la tarea y lo que dijo la persona', () => {

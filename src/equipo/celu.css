@@ -45,6 +45,8 @@
 .celu .as-total--fuerte .as-total__et { color: var(--as-dorado-claro); font-size: 20px; }
 .celu .as-total--fuerte .as-total__val { font-size: 26px; }
 .celu .as-tarjeta { border-width: 2px; }
+.celu .fp { --fp-letra: 21px; --fp-chica: 18px; --fp-alto: 60px; gap: 16px; }
+.celu .fp__tilde input { width: 32px; height: 32px; }
 .celu .as-tarjeta, .cq { scroll-margin: 10px; }
 .celu .as-tarjeta__cab { padding: 12px 14px; }
 .celu .as-tarjeta__tipo { font-size: 18px; letter-spacing: 0; text-transform: none; }
